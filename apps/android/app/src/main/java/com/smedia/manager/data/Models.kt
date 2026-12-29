@@ -58,6 +58,12 @@ data class FeedUpdate(
     val downloadUrl: String?,
 )
 
+data class ClientReleaseInfo(
+    val version: String,
+    val androidApkUrl: String?,
+    val releaseUrl: String?,
+)
+
 data class SMediaFeed(
     val repository: String,
     val sourceLabel: String,
@@ -65,6 +71,7 @@ data class SMediaFeed(
     val patchers: List<PatcherInfo>,
     val apps: List<StoreApp>,
     val updates: List<FeedUpdate>,
+    val clients: ClientReleaseInfo? = null,
 )
 
 data class CommunityBundleItem(

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -354,13 +354,33 @@ function createWindow(webIndex: string, iconPath: string): void {
   mainWindow.loadFile(webIndex);
 }
 
+function compareSemver(a: string, b: string): number {
+  const pa = String(a || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+const DEFAULT_REPO = 'asadandshila/sMedia';
+
 function createTray(downloadsDir: string, iconPath: string): void {
   if (!fs.existsSync(iconPath)) return;
   const img = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
   tray = new Tray(img);
-  tray.setToolTip('sMedia v2.1 — Standalone APK Store');
+  tray.setToolTip(`sMedia v${app.getVersion()} — APK Store & Patch Pipeline`);
   const menu = Menu.buildFromTemplate([
     { label: 'Open sMedia', click: () => { mainWindow?.show(); mainWindow?.focus(); } },
+    {
+      label: 'Check for Updates',
+      click: () => {
+        mainWindow?.show();
+        mainWindow?.focus();
+        mainWindow?.webContents.send('update:open-check');
+      },
+    },
     { label: 'Open Downloads Folder', click: () => shell.openPath(downloadsDir) },
     { type: 'separator' },
     { label: 'Quit sMedia', click: () => { isQuitting = true; app.quit(); } },
@@ -431,6 +451,7 @@ if (!singleLock) {
   });
 
   app.whenReady().then(() => {
+    app.setAppUserModelId('com.smedia.manager');
     const { webIndex, iconPath } = resolveResourcePaths();
     const downloadsDir = resolveDownloadsDir();
     const toolsDir = path.join(downloadsDir, 'tools');
@@ -441,7 +462,145 @@ if (!singleLock) {
       version: app.getVersion(),
       platform: process.platform,
       downloadsDir,
+      isInstalled: !process.env.PORTABLE_EXECUTABLE_FILE,
+      execPath: process.execPath,
     }));
+
+    ipcMain.handle('update:check', async (_ev, repoArg?: string) => {
+      const currentVersion = app.getVersion();
+      const repo = String(repoArg || DEFAULT_REPO)
+        .trim()
+        .replace(/^https?:\/\/github\.com\//i, '')
+        .replace(/\/+$/, '') || DEFAULT_REPO;
+      const checkedAt = new Date().toISOString();
+
+      let latestVersion = currentVersion;
+      let installerUrl = `https://github.com/${repo}/releases/download/clients-latest/sMedia-Setup.exe`;
+      let portableUrl = `https://github.com/${repo}/releases/download/clients-latest/sMedia.exe`;
+      let androidApkUrl = `https://github.com/${repo}/releases/download/clients-latest/sMedia.apk`;
+      let releaseUrl = `https://github.com/${repo}/releases/tag/clients-latest`;
+      let source = 'manifest';
+      let error: string | null = null;
+
+      try {
+        const res = await fetch(
+          `https://raw.githubusercontent.com/${repo}/main/apps/web/public/smedia-manifest.json?t=${Date.now()}`,
+          { headers: { 'User-Agent': `sMedia-Desktop/${currentVersion}` }, cache: 'no-store' }
+        );
+        if (res.ok) {
+          const manifest = (await res.json()) as {
+            clients?: {
+              version?: string;
+              releaseUrl?: string;
+              windowsInstallerUrl?: string;
+              windowsPortableUrl?: string;
+              androidApkUrl?: string;
+            };
+          };
+          if (manifest.clients?.version) {
+            latestVersion = manifest.clients.version.replace(/^v/i, '');
+            if (manifest.clients.releaseUrl) releaseUrl = manifest.clients.releaseUrl;
+            if (manifest.clients.windowsInstallerUrl) installerUrl = manifest.clients.windowsInstallerUrl;
+            if (manifest.clients.windowsPortableUrl) portableUrl = manifest.clients.windowsPortableUrl;
+            if (manifest.clients.androidApkUrl) androidApkUrl = manifest.clients.androidApkUrl;
+          }
+        } else {
+          throw new Error(`Manifest returned HTTP ${res.status}`);
+        }
+      } catch (err) {
+        source = 'github-release';
+        try {
+          const relRes = await fetch(`https://api.github.com/repos/${repo}/releases/tags/clients-latest`, {
+            headers: {
+              'User-Agent': `sMedia-Desktop/${currentVersion}`,
+              Accept: 'application/vnd.github+json',
+            },
+          });
+          if (relRes.ok) {
+            const rel = (await relRes.json()) as {
+              name?: string;
+              html_url?: string;
+              assets?: Array<{ name: string; browser_download_url: string }>;
+            };
+            const verMatch = String(rel.name || '').match(/v?(\d+\.\d+\.\d+)/);
+            if (verMatch) latestVersion = verMatch[1];
+            if (rel.html_url) releaseUrl = rel.html_url;
+            for (const asset of rel.assets || []) {
+              if (asset.name.toLowerCase() === 'smedia-setup.exe') installerUrl = asset.browser_download_url;
+              if (asset.name.toLowerCase() === 'smedia.exe') portableUrl = asset.browser_download_url;
+              if (asset.name.toLowerCase() === 'smedia.apk') androidApkUrl = asset.browser_download_url;
+            }
+          } else {
+            error = err instanceof Error ? err.message : `Update check returned HTTP ${relRes.status}`;
+          }
+        } catch {
+          error = err instanceof Error ? err.message : 'Unable to reach update server.';
+        }
+      }
+
+      const updateAvailable = compareSemver(latestVersion, currentVersion) > 0;
+      return {
+        currentVersion,
+        latestVersion,
+        updateAvailable,
+        installerUrl,
+        portableUrl,
+        androidApkUrl,
+        releaseUrl,
+        checkedAt,
+        source,
+        error,
+      };
+    });
+
+    ipcMain.handle('update:downloadAndInstall', async (ev, installerUrl: string) => {
+      const dest = path.join(os.tmpdir(), 'sMedia-Setup-update.exe');
+      const part = `${dest}.part`;
+
+      const res = await fetch(installerUrl, {
+        redirect: 'follow',
+        headers: { 'User-Agent': `sMedia-Desktop/${app.getVersion()}` },
+      });
+      if (!res.ok || !res.body) {
+        throw new Error(`Installer download failed (${res.status} ${res.statusText})`);
+      }
+
+      const totalHeader = res.headers.get('content-length');
+      const total = totalHeader ? parseInt(totalHeader, 10) : null;
+      let downloaded = 0;
+
+      const nodeStream = Readable.fromWeb(res.body as unknown as import('node:stream/web').ReadableStream);
+      nodeStream.on('data', (chunk: Buffer) => {
+        downloaded += chunk.length;
+        const percent = total && total > 0 ? Math.min(99, Math.round((downloaded / total) * 100)) : 0;
+        ev.sender.send('update:download-progress', { percent, downloaded, total });
+      });
+
+      await pipeline(nodeStream, fs.createWriteStream(part));
+
+      // Validate Windows PE magic bytes (MZ)
+      const fd = fs.openSync(part, 'r');
+      const magic = Buffer.alloc(2);
+      fs.readSync(fd, magic, 0, 2, 0);
+      fs.closeSync(fd);
+      if (magic[0] !== 0x4d || magic[1] !== 0x5a) {
+        fs.unlinkSync(part);
+        throw new Error('Downloaded file is not a valid Windows executable installer.');
+      }
+
+      if (fs.existsSync(dest)) fs.unlinkSync(dest);
+      fs.renameSync(part, dest);
+      ev.sender.send('update:download-progress', { percent: 100, downloaded, total: downloaded });
+
+      // Launch installer detached and quit so NSIS can replace files cleanly
+      const child = spawn(dest, [], { detached: true, stdio: 'ignore' });
+      child.unref();
+      setTimeout(() => {
+        isQuitting = true;
+        app.quit();
+      }, 600);
+      return { ok: true, installerPath: dest };
+    });
 
     ipcMain.handle('bundle:inspectPath', (_ev, filePath: string) => inspectBundleFile(filePath));
 

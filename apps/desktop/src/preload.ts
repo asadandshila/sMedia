@@ -3,7 +3,33 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 contextBridge.exposeInMainWorld('smediaDesktop', {
   isDesktop: true,
   getAppInfo: () =>
-    ipcRenderer.invoke('app:info') as Promise<{ version: string; platform: string; downloadsDir: string }>,
+    ipcRenderer.invoke('app:info') as Promise<{
+      version: string;
+      platform: string;
+      downloadsDir: string;
+      isInstalled?: boolean;
+      execPath?: string;
+    }>,
+  checkForUpdate: (repo?: string) =>
+    ipcRenderer.invoke('update:check', repo),
+  downloadAndInstallUpdate: (installerUrl: string) =>
+    ipcRenderer.invoke('update:downloadAndInstall', installerUrl) as Promise<{
+      ok: boolean;
+      installerPath: string;
+    }>,
+  onUpdateProgress: (
+    cb: (ev: { percent: number; downloaded: number; total: number | null }) => void
+  ) => {
+    const listener = (_e: unknown, data: { percent: number; downloaded: number; total: number | null }) =>
+      cb(data);
+    ipcRenderer.on('update:download-progress', listener);
+    return () => ipcRenderer.removeListener('update:download-progress', listener);
+  },
+  onOpenUpdateCheck: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on('update:open-check', listener);
+    return () => ipcRenderer.removeListener('update:open-check', listener);
+  },
   getDroppedFilePath: (file: File) => {
     try {
       return webUtils.getPathForFile(file);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T06:51:34.604Z",
+  "generatedAt": "2026-12-29T07:51:35.479Z",
   "repository": "asadandshila/sMedia",
   "releaseTag": "builds-latest",
   "stockReleaseTag": "stock-apks",
@@ -15,6 +15,15 @@
     "pattern": "smedia.{app}.com",
     "updatePermissions": true,
     "updateProviders": true
+  },
+  "clients": {
+    "version": "2.3.0",
+    "releaseTag": "clients-latest",
+    "releaseUrl": "https://github.com/asadandshila/sMedia/releases/tag/clients-latest",
+    "windowsInstallerUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia-Setup.exe",
+    "windowsPortableUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia.exe",
+    "androidApkUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia.apk",
+    "updatedAt": "2026-12-29T07:51:35.479Z"
   },
   "categories": [
     "Video",
@@ -95,14 +104,12 @@
           "bundles": [
             "MorpheApp/morphe-microg"
           ],
-          "fileName": "sMedia-morphe-microg-morphe-8.0.1.apk",
-          "fileSize": 47358705,
-          "sha256": "6135a5cafbe2d28c75cb5de07e42a507d71b944635d8929ab5d540ed5ad73e82",
-          "sourceFormat": "apk",
-          "mergedWithApkEditor": false,
-          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk",
-          "builtAt": "2026-12-29T06:51:02.384Z",
-          "note": null
+          "fileName": "microg-8.0.1-icon-arm64-v8a.apk",
+          "fileSize": 71,
+          "sha256": null,
+          "downloadUrl": "https://github.com/MorpheApp/morphe-microg/releases/download/8.0.1/microg-8.0.1-icon-arm64-v8a.apk",
+          "builtAt": "2026-12-29T07:51:34.260Z",
+          "note": "Direct authentic GitHub Release APK."
         }
       ]
     },
@@ -137,14 +144,12 @@
           "bundles": [
             "ReVanced/GmsCore"
           ],
-          "fileName": "sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk",
-          "fileSize": 105543571,
-          "sha256": "5445f21438c50c947ecf1d33f4357b2a640bfd77278631c6b9e859c0c14001e1",
-          "sourceFormat": "apk",
-          "mergedWithApkEditor": false,
-          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk",
-          "builtAt": "2026-12-29T06:51:02.193Z",
-          "note": null
+          "fileName": "app.revanced.android.gms-250932004-hw-signed.apk",
+          "fileSize": 4357,
+          "sha256": null,
+          "downloadUrl": "https://github.com/ReVanced/GmsCore/releases/download/v0.3.13.2.250932/app.revanced.android.gms-250932004-hw-signed.apk",
+          "builtAt": "2026-12-29T07:51:34.260Z",
+          "note": "Direct authentic GitHub Release APK."
         }
       ]
     },
@@ -197,11 +202,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:02.516Z",
-          "note": "Drop or upload authentic com.google.android.youtube.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.youtube.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         },
         {
           "id": "morphe",
@@ -236,11 +239,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:50:58.847Z",
-          "note": "Drop or upload authentic com.google.android.youtube.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.youtube.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         },
         {
           "id": "revanced",
@@ -273,11 +274,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:01.878Z",
-          "note": "Drop or upload authentic com.google.android.youtube.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.youtube.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -329,11 +328,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:50:59.337Z",
-          "note": "Drop or upload authentic com.google.android.apps.youtube.music.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.apps.youtube.music.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         },
         {
           "id": "morphe",
@@ -367,11 +364,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:00.669Z",
-          "note": "Drop or upload authentic com.google.android.apps.youtube.music.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.apps.youtube.music.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         },
         {
           "id": "revanced",
@@ -403,11 +398,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:03.127Z",
-          "note": "Drop or upload authentic com.google.android.apps.youtube.music.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.apps.youtube.music.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -456,11 +449,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:50:59.136Z",
-          "note": "Drop or upload authentic com.zhiliaoapp.musically.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.zhiliaoapp.musically.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         },
         {
           "id": "revanced",
@@ -492,11 +483,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:01.867Z",
-          "note": "Drop or upload authentic com.zhiliaoapp.musically.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.zhiliaoapp.musically.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -544,11 +533,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:50:57.891Z",
-          "note": "Drop or upload authentic tv.twitch.android.app.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload tv.twitch.android.app.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -596,11 +583,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:10.237Z",
-          "note": "Drop or upload authentic com.spotify.music.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.spotify.music.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -651,11 +636,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:01.468Z",
-          "note": "Drop or upload authentic com.reddit.frontpage.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.reddit.frontpage.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         },
         {
           "id": "morphe",
@@ -689,11 +672,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:50:58.821Z",
-          "note": "Drop or upload authentic com.reddit.frontpage.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.reddit.frontpage.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         },
         {
           "id": "revanced",
@@ -724,11 +705,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:17.274Z",
-          "note": "Drop or upload authentic com.reddit.frontpage.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.reddit.frontpage.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -777,11 +756,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:00.122Z",
-          "note": "Drop or upload authentic com.twitter.android.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.twitter.android.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         },
         {
           "id": "revanced",
@@ -813,11 +790,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:50:59.305Z",
-          "note": "Drop or upload authentic com.twitter.android.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.twitter.android.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -865,11 +840,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:50:59.555Z",
-          "note": "Drop or upload authentic com.instagram.android.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.instagram.android.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -917,11 +890,9 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:00.658Z",
-          "note": "Drop or upload authentic com.google.android.apps.photos.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.apps.photos.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     },
@@ -968,39 +939,37 @@
           "fileName": null,
           "fileSize": 0,
           "sha256": null,
-          "sourceFormat": null,
-          "mergedWithApkEditor": false,
-          "downloadUrl": null,
-          "builtAt": "2026-12-29T06:51:05.138Z",
-          "note": "Drop or upload authentic com.duolingo.{apk,apkm,apks,xapk} to the \"stock-apks\" GitHub Release to enable automated patching."
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.duolingo.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
         }
       ]
     }
   ],
   "updates": [
     {
-      "id": "revanced-gmscore-revanced-1798527094603",
-      "type": "apk-build",
-      "appId": "revanced-gmscore",
-      "appName": "ReVanced GmsCore",
-      "variantLabel": "Official Release",
-      "patcher": "revanced",
-      "version": "v0.3.13.2.250932",
-      "summary": "Published ReVanced GmsCore (Official Release) vv0.3.13.2.250932 via GitHub Actions.",
-      "date": "2026-12-29T06:51:02.193Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk"
-    },
-    {
-      "id": "morphe-microg-morphe-1798527094603",
-      "type": "apk-build",
+      "id": "seed-morphe-microg-8.0.1",
+      "type": "companion-release",
       "appId": "morphe-microg",
       "appName": "Morphe MicroG",
       "variantLabel": "Official Release",
       "patcher": "morphe",
       "version": "8.0.1",
-      "summary": "Published Morphe MicroG (Official Release) v8.0.1 via GitHub Actions.",
-      "date": "2026-12-29T06:51:02.384Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk"
+      "summary": "Live GitHub Release ready for Morphe MicroG 8.0.1.",
+      "date": "2026-12-29T07:51:34.260Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-microg/releases/download/8.0.1/microg-8.0.1-icon-arm64-v8a.apk"
+    },
+    {
+      "id": "seed-revanced-gmscore-v0.3.13.2.250932",
+      "type": "companion-release",
+      "appId": "revanced-gmscore",
+      "appName": "ReVanced GmsCore",
+      "variantLabel": "Official Release",
+      "patcher": "revanced",
+      "version": "v0.3.13.2.250932",
+      "summary": "Live GitHub Release ready for ReVanced GmsCore v0.3.13.2.250932.",
+      "date": "2026-12-29T07:51:34.260Z",
+      "downloadUrl": "https://github.com/ReVanced/GmsCore/releases/download/v0.3.13.2.250932/app.revanced.android.gms-250932004-hw-signed.apk"
     },
     {
       "id": "patcher-MorpheApp/morphe-desktop-v2.9.0",
@@ -1011,7 +980,7 @@
       "patcher": "morphe",
       "version": "v2.9.0",
       "summary": "Latest upstream release detected: Morphe Desktop CLI v2.9.0.",
-      "date": "2026-12-29T06:51:34.603Z",
+      "date": "2026-12-29T07:51:34.260Z",
       "downloadUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0"
     },
     {
@@ -1023,7 +992,7 @@
       "patcher": "morphe",
       "version": "v2.8.0",
       "summary": "Latest upstream release detected: Morphe Official Patches v2.8.0.",
-      "date": "2026-12-29T06:51:34.604Z",
+      "date": "2026-12-29T07:51:34.260Z",
       "downloadUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0"
     },
     {
@@ -1035,7 +1004,7 @@
       "patcher": "revanced",
       "version": "v6.0.0",
       "summary": "Latest upstream release detected: ReVanced CLI v6.0.0.",
-      "date": "2026-12-29T06:51:34.604Z",
+      "date": "2026-12-29T07:51:34.260Z",
       "downloadUrl": "https://github.com/ReVanced/revanced-cli/releases/tag/v6.0.0"
     },
     {
@@ -1061,30 +1030,6 @@
       "summary": "Published Morphe MicroG (Official Release) v8.0.1 via GitHub Actions.",
       "date": "2026-12-29T06:43:37.374Z",
       "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk"
-    },
-    {
-      "id": "seed-morphe-microg-8.0.1",
-      "type": "companion-release",
-      "appId": "morphe-microg",
-      "appName": "Morphe MicroG",
-      "variantLabel": "Official Release",
-      "patcher": "morphe",
-      "version": "8.0.1",
-      "summary": "Live GitHub Release ready for Morphe MicroG 8.0.1.",
-      "date": "2026-12-29T06:48:17.960Z",
-      "downloadUrl": "https://github.com/MorpheApp/morphe-microg/releases/download/8.0.1/microg-8.0.1-icon-arm64-v8a.apk"
-    },
-    {
-      "id": "seed-revanced-gmscore-v0.3.13.2.250932",
-      "type": "companion-release",
-      "appId": "revanced-gmscore",
-      "appName": "ReVanced GmsCore",
-      "variantLabel": "Official Release",
-      "patcher": "revanced",
-      "version": "v0.3.13.2.250932",
-      "summary": "Live GitHub Release ready for ReVanced GmsCore v0.3.13.2.250932.",
-      "date": "2026-12-29T06:48:17.960Z",
-      "downloadUrl": "https://github.com/ReVanced/GmsCore/releases/download/v0.3.13.2.250932/app.revanced.android.gms-250932004-hw-signed.apk"
     }
   ]
 }

@@ -7,13 +7,17 @@ import {
   type InspectedBundle,
 } from './services/bundleInspector';
 import {
+  compareSemver,
   fetchCommunityBundles,
   fetchManifest,
   loadPipelineConfig,
+  openExternalUrl,
   savePipelineConfig,
+  WEB_APP_VERSION,
 } from './services/feed';
 import type {
   AdbDevice,
+  ClientUpdateStatus,
   CommunityBundle,
   MergerPrefill,
   PipelineConfig,
@@ -65,6 +69,11 @@ export function App() {
   const [activeBundle, setActiveBundle] = useState<InspectedBundle | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [watchingDownloads, setWatchingDownloads] = useState(false);
+  const [appVersion, setAppVersion] = useState(WEB_APP_VERSION);
+  const [isDesktopInstalled, setIsDesktopInstalled] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<ClientUpdateStatus | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<number | null>(null);
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'error' } | null>(null);
 
   useEffect(() => {
@@ -114,11 +123,99 @@ export function App() {
       .catch(() => {});
   }, []);
 
+  const checkForUpdates = useCallback(
+    async (silent = false) => {
+      setCheckingUpdate(true);
+      try {
+        if (window.smediaDesktop?.checkForUpdate) {
+          const res = await window.smediaDesktop.checkForUpdate(config.repo);
+          setUpdateStatus(res);
+          if (!silent) {
+            notify(
+              res.updateAvailable
+                ? `Update available: sMedia v${res.latestVersion} (current v${res.currentVersion})`
+                : `You are up to date (v${res.currentVersion})`,
+              res.error ? 'error' : 'ok'
+            );
+          }
+          return;
+        }
+        const { manifest: latest } = await fetchManifest(config);
+        const latestVer = latest.clients?.version || WEB_APP_VERSION;
+        const cleanRepo = config.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '') || 'asadandshila/sMedia';
+        const status: ClientUpdateStatus = {
+          currentVersion: WEB_APP_VERSION,
+          latestVersion: latestVer,
+          updateAvailable: compareSemver(latestVer, WEB_APP_VERSION) > 0,
+          installerUrl: latest.clients?.windowsInstallerUrl || `https://github.com/${cleanRepo}/releases/download/clients-latest/sMedia-Setup.exe`,
+          portableUrl: latest.clients?.windowsPortableUrl || `https://github.com/${cleanRepo}/releases/download/clients-latest/sMedia.exe`,
+          androidApkUrl: latest.clients?.androidApkUrl || `https://github.com/${cleanRepo}/releases/download/clients-latest/sMedia.apk`,
+          releaseUrl: latest.clients?.releaseUrl || `https://github.com/${cleanRepo}/releases/tag/clients-latest`,
+          checkedAt: new Date().toISOString(),
+          source: 'manifest',
+        };
+        setUpdateStatus(status);
+        if (!silent) {
+          notify(
+            status.updateAvailable
+              ? `Newer client available: v${status.latestVersion}`
+              : `Web app is up to date (v${status.currentVersion})`
+          );
+        }
+      } catch (err) {
+        if (!silent) notify(err instanceof Error ? err.message : 'Update check failed', 'error');
+      } finally {
+        setCheckingUpdate(false);
+      }
+    },
+    [config, notify]
+  );
+
+  const handleInstallUpdate = useCallback(async () => {
+    const url = updateStatus?.installerUrl;
+    if (!url) return;
+    if (!window.smediaDesktop?.downloadAndInstallUpdate) {
+      openExternalUrl(url);
+      return;
+    }
+    setUpdateProgress(1);
+    try {
+      await window.smediaDesktop.downloadAndInstallUpdate(url);
+      notify('Launching sMedia installer...');
+    } catch (err) {
+      setUpdateProgress(null);
+      notify(err instanceof Error ? err.message : 'Update download failed', 'error');
+    }
+  }, [notify, updateStatus]);
+
   useEffect(() => {
+    if (window.smediaDesktop?.getAppInfo) {
+      window.smediaDesktop
+        .getAppInfo()
+        .then((info) => {
+          setAppVersion(info.version || WEB_APP_VERSION);
+          setIsDesktopInstalled(Boolean(info.isInstalled));
+        })
+        .catch(() => {});
+    }
     loadFeed(config, true);
     loadBundles(false);
     refreshAdb();
-  }, [config, loadFeed, loadBundles, refreshAdb]);
+    checkForUpdates(true);
+  }, [config, loadFeed, loadBundles, refreshAdb, checkForUpdates]);
+
+  useEffect(() => {
+    if (!window.smediaDesktop?.onUpdateProgress) return;
+    return window.smediaDesktop.onUpdateProgress((ev) => setUpdateProgress(ev.percent));
+  }, []);
+
+  useEffect(() => {
+    if (!window.smediaDesktop?.onOpenUpdateCheck) return;
+    return window.smediaDesktop.onOpenUpdateCheck(() => {
+      setTab('settings');
+      checkForUpdates(false);
+    });
+  }, [checkForUpdates]);
 
   // Global drag-and-drop for .apk / .apkm / .apks / .xapk
   useEffect(() => {
@@ -208,6 +305,8 @@ export function App() {
         manifestSource={manifestSource}
         communityCount={bundles.length}
         adbDevices={adbDevices}
+        appVersion={appVersion}
+        updateAvailable={Boolean(updateStatus?.updateAvailable)}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
       />
@@ -220,6 +319,32 @@ export function App() {
           onSync={() => loadFeed(config, false)}
           onOpenMerger={() => openMerger()}
         />
+
+        {updateStatus?.updateAvailable && (
+          <div
+            className="px-6 py-2 flex items-center justify-between gap-3 text-xs border-b shrink-0"
+            style={{
+              background: 'var(--accent-emerald-soft)',
+              borderColor: 'var(--accent-emerald)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <span>
+              sMedia <strong>v{updateStatus.latestVersion}</strong> is available (you are on v{updateStatus.currentVersion}).
+            </span>
+            <button
+              onClick={handleInstallUpdate}
+              disabled={updateProgress !== null}
+              className="smedia-btn-primary px-3 py-1 text-[11px] cursor-pointer"
+            >
+              {updateProgress !== null
+                ? `Downloading ${updateProgress}%`
+                : window.smediaDesktop?.isDesktop
+                  ? 'Download & Install Update'
+                  : 'Download Update'}
+            </button>
+          </div>
+        )}
 
         <main className="flex-1 overflow-y-auto">
           {tab === 'apps' && (
@@ -257,6 +382,14 @@ export function App() {
               onSetTheme={setTheme}
               adbDevices={adbDevices}
               onRefreshAdb={refreshAdb}
+              manifest={manifest}
+              appVersion={appVersion}
+              isDesktopInstalled={isDesktopInstalled}
+              updateStatus={updateStatus}
+              checkingUpdate={checkingUpdate}
+              updateProgress={updateProgress}
+              onCheckUpdate={() => checkForUpdates(false)}
+              onInstallUpdate={handleInstallUpdate}
               onNotify={notify}
             />
           )}

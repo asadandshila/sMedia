@@ -21,6 +21,8 @@ interface SidebarProps {
   manifestSource: string;
   communityCount: number;
   adbDevices: AdbDevice[];
+  appVersion: string;
+  updateAvailable: boolean;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }
@@ -40,6 +42,8 @@ export function Sidebar({
   manifestSource,
   communityCount,
   adbDevices,
+  appVersion,
+  updateAvailable,
   theme,
   onToggleTheme,
 }: SidebarProps) {
@@ -110,6 +114,14 @@ export function Sidebar({
                   {manifest.updates.length}
                 </span>
               )}
+              {id === 'settings' && updateAvailable && (
+                <span
+                  className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
+                  style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald-bright)' }}
+                >
+                  New
+                </span>
+              )}
             </button>
           );
         })}
@@ -141,7 +153,7 @@ export function Sidebar({
       {/* Theme Toggle & Edition */}
       <div className="px-3 pb-3 flex items-center justify-between">
         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          {window.smediaDesktop?.isDesktop ? 'Desktop v2.0.0' : 'Web App v2.0.0'}
+          {window.smediaDesktop?.isDesktop ? `Desktop v${appVersion}` : `Web App v${appVersion}`}
         </span>
         <button
           onClick={onToggleTheme}

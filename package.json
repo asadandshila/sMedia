@@ -1,6 +1,6 @@
 {
   "name": "smedia",
-  "version": "2.0.0",
+  "version": "2.3.0",
   "private": true,
   "description": "sMedia v2 — Standalone Multi-Platform APK Store & Automated GitHub Actions Universal Patch Pipeline",
   "workspaces": [

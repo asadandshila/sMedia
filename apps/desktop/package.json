@@ -1,14 +1,14 @@
 {
   "name": "@smedia/desktop",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
-  "description": "sMedia v2 Desktop — Standalone Portable Windows APK Store & GitHub Actions Control",
+  "description": "sMedia Desktop — Standalone Windows APK/Bundle Store, Patch Pipeline & Auto-Updater",
   "author": "sMedia",
   "main": "build-ts/main.js",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "compile": "tsc -p tsconfig.json",
-    "build": "npm run compile && electron-builder --win portable --x64 --config.npmRebuild=false"
+    "build": "npm run compile && electron-builder --win nsis portable --x64 --config.npmRebuild=false"
   },
   "dependencies": {},
   "devDependencies": {
@@ -46,12 +46,32 @@
       "signAndEditExecutable": false,
       "target": [
         {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
           "target": "portable",
           "arch": [
             "x64"
           ]
         }
       ]
+    },
+    "nsis": {
+      "artifactName": "sMedia-Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "sMedia",
+      "uninstallDisplayName": "sMedia",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
     },
     "portable": {
       "artifactName": "sMedia.exe"

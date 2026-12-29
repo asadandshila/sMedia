@@ -231,6 +231,30 @@ for (const pv of Object.values(patcherVersions)) {
   }
 }
 
+const desktopPkgPath = path.resolve('apps/desktop/package.json');
+const desktopVersion = fs.existsSync(desktopPkgPath)
+  ? JSON.parse(fs.readFileSync(desktopPkgPath, 'utf8')).version || '2.3.0'
+  : '2.3.0';
+
+function compareSemver(a, b) {
+  const pa = String(a || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+const clientsRepo = repo && !repo.includes('YOUR_GITHUB_USERNAME') ? repo : 'asadandshila/sMedia';
+const clientsTag = 'clients-latest';
+const liveClientsRel = await resolveLatestRelease(clientsRepo);
+const clientTagVer =
+  liveClientsRel?.tag?.replace(/^v/i, '') && /^\d+\.\d+/.test(liveClientsRel.tag.replace(/^v/i, ''))
+    ? liveClientsRel.tag.replace(/^v/i, '')
+    : desktopVersion;
+const resolvedClientVersion = compareSemver(desktopVersion, clientTagVer) >= 0 ? desktopVersion : clientTagVer;
+
 const manifest = {
   schemaVersion: 2,
   generatedAt: new Date().toISOString(),
@@ -239,6 +263,15 @@ const manifest = {
   stockReleaseTag: matrix.stockReleaseTag || 'stock-apks',
   acceptedFormats: matrix.acceptedFormats || ['apk', 'apkm', 'apks', 'xapk'],
   sideBySide: matrix.sideBySide || { enabled: true, pattern: 'smedia.{app}.com' },
+  clients: {
+    version: resolvedClientVersion,
+    releaseTag: clientsTag,
+    releaseUrl: `https://github.com/${clientsRepo}/releases/tag/${clientsTag}`,
+    windowsInstallerUrl: `https://github.com/${clientsRepo}/releases/download/${clientsTag}/sMedia-Setup.exe`,
+    windowsPortableUrl: `https://github.com/${clientsRepo}/releases/download/${clientsTag}/sMedia.exe`,
+    androidApkUrl: `https://github.com/${clientsRepo}/releases/download/${clientsTag}/sMedia.apk`,
+    updatedAt: new Date().toISOString(),
+  },
   categories: matrix.categories,
   patchers: matrix.patchers.map((p) => ({
     ...p,

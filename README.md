@@ -4,6 +4,16 @@
 
 ---
 
+## What's New in v2.3.0
+
+- **Windows Installer (`sMedia-Setup.exe`)**
+  - Proper NSIS installer that installs **sMedia** into `%LOCALAPPDATA%\Programs\sMedia`, registers it in **Windows Settings → Apps → Installed apps**, and creates **Start Menu** and **Desktop** shortcuts (portable `sMedia.exe` is still published alongside it).
+- **Built-in Client Self-Update Checker (Desktop, Web & Android)**
+  - Checks `clients.version` from `smedia-manifest.json` (with GitHub Releases fallback) on startup and on demand via **Pipeline & Settings → Check for updates** (and from the Desktop system tray menu).
+  - On **Desktop**, one click downloads `sMedia-Setup.exe`, verifies the `MZ` executable header, launches the installer, and closes the running app for a clean in-place upgrade.
+  - On **Android**, checks for newer `sMedia.apk` releases and installs via the native split-bundle installer.
+- **CI Concurrency Protection**: Added `concurrency: { group: build-apks, cancel-in-progress: false }` and rebase retry in `build-apks.yml` so overlapping push + manual runs never collide.
+
 ## What's New in v2.2.0
 
 - **Side-by-Side Package Renaming (`smedia.<appname>.com`)**

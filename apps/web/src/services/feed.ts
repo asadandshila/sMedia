@@ -44,6 +44,18 @@ export function loadPipelineConfig(): PipelineConfig {
   };
 }
 
+export function compareSemver(a: string, b: string): number {
+  const pa = String(a || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+export const WEB_APP_VERSION = '2.3.0';
+
 export function savePipelineConfig(cfg: PipelineConfig): void {
   localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
 }

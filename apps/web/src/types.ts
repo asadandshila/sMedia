@@ -74,6 +74,29 @@ export interface ManifestUpdate {
   downloadUrl: string | null;
 }
 
+export interface ClientReleaseInfo {
+  version: string;
+  releaseTag: string;
+  releaseUrl: string;
+  windowsInstallerUrl: string;
+  windowsPortableUrl: string;
+  androidApkUrl: string;
+  updatedAt?: string;
+}
+
+export interface ClientUpdateStatus {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  installerUrl: string;
+  portableUrl: string;
+  androidApkUrl: string;
+  releaseUrl: string;
+  checkedAt: string;
+  source?: string;
+  error?: string | null;
+}
+
 export interface SMediaManifest {
   schemaVersion: number;
   generatedAt: string;
@@ -81,6 +104,8 @@ export interface SMediaManifest {
   releaseTag: string;
   stockReleaseTag: string;
   acceptedFormats?: string[];
+  sideBySide?: { enabled: boolean; pattern: string };
+  clients?: ClientReleaseInfo;
   categories: string[];
   patchers: ManifestPatcher[];
   apps: ManifestApp[];
@@ -136,7 +161,19 @@ declare global {
   interface Window {
     smediaDesktop?: {
       isDesktop: true;
-      getAppInfo: () => Promise<{ version: string; platform: string; downloadsDir: string }>;
+      getAppInfo: () => Promise<{
+        version: string;
+        platform: string;
+        downloadsDir: string;
+        isInstalled?: boolean;
+        execPath?: string;
+      }>;
+      checkForUpdate: (repo?: string) => Promise<ClientUpdateStatus>;
+      downloadAndInstallUpdate: (installerUrl: string) => Promise<{ ok: boolean; installerPath: string }>;
+      onUpdateProgress: (
+        cb: (ev: { percent: number; downloaded: number; total: number | null }) => void
+      ) => () => void;
+      onOpenUpdateCheck: (cb: () => void) => () => void;
       getDroppedFilePath: (file: File) => string;
       downloadApk: (payload: {
         id: string;

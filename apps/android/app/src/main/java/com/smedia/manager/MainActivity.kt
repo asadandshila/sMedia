@@ -340,9 +340,23 @@ private fun SMediaStandaloneApp(
                 )
 
                 Tab.SETTINGS -> SettingsScreen(
+                    feed = feed,
                     darkTheme = darkTheme,
                     onToggleTheme = onToggleTheme,
                     onSaved = { refreshFeed(true) },
+                    onCheckUpdates = {
+                        refreshFeed(true)
+                        val latest = feed?.clients?.version
+                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.3.0", latest)) {
+                            "Update available: sMedia v$latest"
+                        } else {
+                            "Checking latest sMedia release..."
+                        }
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    },
+                    onInstallUpdate = { url ->
+                        downloadAndInstall("smedia-self-update", url, "sMedia.apk")
+                    },
                     onOpenUrl = { openUrl(context, it) }
                 )
             }
@@ -714,15 +728,21 @@ private fun UpdatesScreen(
 
 @Composable
 private fun SettingsScreen(
+    feed: SMediaFeed?,
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onSaved: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onInstallUpdate: (String) -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
     val context = LocalContext.current
     var repo by remember { mutableStateOf(SMediaRepository.getGithubRepo(context)) }
     var manifestUrl by remember { mutableStateOf(SMediaRepository.getManifestUrl(context)) }
     var token by remember { mutableStateOf(SMediaRepository.getGithubToken(context)) }
+    val currentVer = "2.3.0"
+    val latestClient = feed?.clients
+    val updateAvailable = latestClient != null && SMediaRepository.isNewerVersion(currentVer, latestClient.version)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -757,8 +777,23 @@ private fun SettingsScreen(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("sMedia v2.2.0", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("Side-by-side package cloning (smedia.<app>.com), split bundles (.apk/.apkm/.apks/.xapk), drag-and-drop, and direct link auto-loading.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("sMedia v$currentVer", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(
+                        if (updateAvailable) "Update available: v${latestClient!!.version}"
+                        else "Up to date • Side-by-side cloning (smedia.<app>.com), split bundles, and link auto-loading.",
+                        fontSize = 12.sp,
+                        color = if (updateAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onCheckUpdates) {
+                            Text("Check updates", fontSize = 12.sp)
+                        }
+                        if (updateAvailable && !latestClient?.androidApkUrl.isNullOrBlank()) {
+                            Button(onClick = { onInstallUpdate(latestClient!!.androidApkUrl!!) }) {
+                                Text("Update v${latestClient.version}", fontSize = 12.sp)
+                            }
+                        }
+                    }
                     TextButton(onClick = { onOpenUrl("https://morphe-patches.software/") }, contentPadding = PaddingValues(0.dp)) {
                         Text("Browse morphe-patches.software")
                     }

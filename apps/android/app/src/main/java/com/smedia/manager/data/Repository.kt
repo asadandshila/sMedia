@@ -235,6 +235,13 @@ object SMediaRepository {
                 )
             }
         }
+        val clientsObj = root.optJSONObject("clients")?.let { c ->
+            ClientReleaseInfo(
+                version = c.optString("version", "2.3.0").removePrefix("v"),
+                androidApkUrl = c.optString("androidApkUrl").takeIf { it.isNotBlank() && it != "null" },
+                releaseUrl = c.optString("releaseUrl").takeIf { it.isNotBlank() && it != "null" },
+            )
+        }
         return SMediaFeed(
             repository = root.optString("repository"),
             sourceLabel = sourceLabel,
@@ -242,6 +249,7 @@ object SMediaRepository {
             patchers = patchers,
             apps = apps,
             updates = updates,
+            clients = clientsObj,
         )
     }
 
@@ -438,6 +446,19 @@ object SMediaRepository {
         } finally {
             conn.disconnect()
         }
+    }
+
+    fun isNewerVersion(current: String, latest: String): Boolean {
+        val pa = current.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+        val pb = latest.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+        val maxLen = maxOf(pa.size, pb.size)
+        for (i in 0 until maxLen) {
+            val a = pa.getOrElse(i) { 0 }
+            val b = pb.getOrElse(i) { 0 }
+            if (b > a) return true
+            if (b < a) return false
+        }
+        return false
     }
 
     fun formatBytes(bytes: Long): String {

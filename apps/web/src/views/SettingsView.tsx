@@ -1,6 +1,18 @@
 import { useState } from 'react';
-import { FolderOpen, GitBranch, RefreshCw, Save, Shield, Smartphone } from 'lucide-react';
-import type { AdbDevice, PipelineConfig } from '../types';
+import {
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  FolderOpen,
+  GitBranch,
+  Loader2,
+  RefreshCw,
+  Save,
+  Shield,
+  Smartphone,
+} from 'lucide-react';
+import { formatRelativeTime, openExternalUrl } from '../services/feed';
+import type { AdbDevice, ClientUpdateStatus, PipelineConfig, SMediaManifest } from '../types';
 
 interface SettingsViewProps {
   config: PipelineConfig;
@@ -9,6 +21,14 @@ interface SettingsViewProps {
   onSetTheme: (theme: 'dark' | 'light') => void;
   adbDevices: AdbDevice[];
   onRefreshAdb: () => void;
+  manifest: SMediaManifest | null;
+  appVersion: string;
+  isDesktopInstalled: boolean;
+  updateStatus: ClientUpdateStatus | null;
+  checkingUpdate: boolean;
+  updateProgress: number | null;
+  onCheckUpdate: () => void;
+  onInstallUpdate: () => void;
   onNotify: (msg: string, tone?: 'ok' | 'error') => void;
 }
 
@@ -19,6 +39,14 @@ export function SettingsView({
   onSetTheme,
   adbDevices,
   onRefreshAdb,
+  manifest,
+  appVersion,
+  isDesktopInstalled,
+  updateStatus,
+  checkingUpdate,
+  updateProgress,
+  onCheckUpdate,
+  onInstallUpdate,
   onNotify,
 }: SettingsViewProps) {
   const [repo, setRepo] = useState(config.repo);
@@ -34,8 +62,115 @@ export function SettingsView({
     onNotify('Pipeline configuration saved locally.');
   };
 
+  const cleanRepo = config.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '') || 'asadandshila/sMedia';
+  const installerUrl =
+    updateStatus?.installerUrl ||
+    manifest?.clients?.windowsInstallerUrl ||
+    `https://github.com/${cleanRepo}/releases/download/clients-latest/sMedia-Setup.exe`;
+  const portableUrl =
+    updateStatus?.portableUrl ||
+    manifest?.clients?.windowsPortableUrl ||
+    `https://github.com/${cleanRepo}/releases/download/clients-latest/sMedia.exe`;
+  const androidApkUrl =
+    updateStatus?.androidApkUrl ||
+    manifest?.clients?.androidApkUrl ||
+    `https://github.com/${cleanRepo}/releases/download/clients-latest/sMedia.apk`;
+
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
+      {/* App Updates & Standalone Downloads */}
+      <section className="smedia-surface rounded-2xl p-5 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <CheckCircle2
+                className="w-4 h-4"
+                style={{ color: updateStatus?.updateAvailable ? 'var(--accent-amber)' : 'var(--accent-emerald-bright)' }}
+              />
+              <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+                sMedia app updates &amp; downloads
+              </h2>
+            </div>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              Current version: <span className="font-mono">v{appVersion}</span>
+              {window.smediaDesktop?.isDesktop && (
+                <span> · {isDesktopInstalled ? 'Installed Windows App' : 'Portable Mode'}</span>
+              )}
+              {updateStatus && (
+                <>
+                  {' '}· Latest: <span className="font-mono">v{updateStatus.latestVersion}</span>
+                  {' '}· Checked {formatRelativeTime(updateStatus.checkedAt)}
+                </>
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={onCheckUpdate}
+              disabled={checkingUpdate}
+              className="smedia-btn-secondary px-3.5 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+              {checkingUpdate ? 'Checking...' : 'Check for updates'}
+            </button>
+            {updateStatus?.updateAvailable && (
+              <button
+                onClick={window.smediaDesktop?.isDesktop ? onInstallUpdate : () => openExternalUrl(installerUrl)}
+                disabled={updateProgress !== null}
+                className="smedia-btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                {updateProgress !== null ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                {updateProgress !== null
+                  ? `Downloading ${updateProgress}%`
+                  : window.smediaDesktop?.isDesktop
+                    ? `Install v${updateStatus.latestVersion}`
+                    : `Download v${updateStatus.latestVersion}`}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {updateProgress !== null && (
+          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
+            <div
+              className="h-full transition-all duration-200"
+              style={{ width: `${Math.max(3, updateProgress)}%`, background: 'var(--accent-emerald-bright)' }}
+            />
+          </div>
+        )}
+
+        {updateStatus?.error && (
+          <div className="text-xs" style={{ color: 'var(--accent-amber)' }}>
+            Update check note: {updateStatus.error}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+          <button
+            onClick={() => openExternalUrl(installerUrl)}
+            className="smedia-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Windows Installer (sMedia-Setup.exe)
+          </button>
+          <button
+            onClick={() => openExternalUrl(portableUrl)}
+            className="smedia-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <ExternalLink className="w-3.5 h-3.5" /> Windows Portable (sMedia.exe)
+          </button>
+          <button
+            onClick={() => openExternalUrl(androidApkUrl)}
+            className="smedia-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <Smartphone className="w-3.5 h-3.5" /> Android APK (sMedia.apk)
+          </button>
+        </div>
+      </section>
+
       {/* GitHub Pipeline Connection */}
       <section className="smedia-surface rounded-2xl p-5 space-y-4">
         <div className="flex items-center gap-2">
@@ -52,7 +187,7 @@ export function SettingsView({
             <input
               value={repo}
               onChange={(e) => setRepo(e.target.value)}
-              placeholder="your-username/sMedia"
+              placeholder="asadandshila/sMedia"
               className="smedia-input w-full px-3 py-2 text-xs font-mono"
             />
           </div>
