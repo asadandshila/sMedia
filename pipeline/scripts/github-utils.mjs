@@ -32,6 +32,80 @@ export function cleanRepoSlug(repo) {
  * Uses GITHUB_TOKEN REST API when available, and automatically falls back to
  * /releases/latest redirect + /releases/expanded_assets/<tag> HTML parsing.
  */
+export async function resolveReleaseByTag(repo, tag) {
+  const slug = cleanRepoSlug(repo);
+  if (!/^[^/]+\/[^/]+$/.test(slug) || !tag) return null;
+
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+  if (token) {
+    try {
+      const apiRes = await fetch(`https://api.github.com/repos/${slug}/releases/tags/${encodeURIComponent(tag)}`, {
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+        },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (apiRes.ok) {
+        const json = await apiRes.json();
+        return {
+          repo: slug,
+          tag: json.tag_name,
+          publishedAt: json.published_at || new Date().toISOString(),
+          releaseUrl: json.html_url,
+          assets: (json.assets || []).map((a) => ({
+            name: a.name,
+            url: a.browser_download_url,
+            size: typeof a.size === 'number' ? a.size : null,
+            updatedAt: a.updated_at || json.published_at || null,
+          })),
+        };
+      }
+      if (apiRes.status === 404) return null;
+    } catch {
+      // Fallback to HTML resolver below
+    }
+  }
+
+  try {
+    const assetsRes = await fetch(
+      `https://github.com/${slug}/releases/expanded_assets/${encodeURIComponent(tag)}`,
+      {
+        headers: { 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+    if (!assetsRes.ok) return null;
+    const html = await assetsRes.text();
+    const assets = [];
+    for (const block of html.split('<li')) {
+      const hrefMatch = block.match(/href="(\/[^"]+\/releases\/download\/[^"]+)"/);
+      if (!hrefMatch) continue;
+      const href = hrefMatch[1];
+      const name = decodeURIComponent(href.split('/').pop() || '');
+      if (!name || name.endsWith('.asc') || name.endsWith('.sha256')) continue;
+      const sizeMatch = block.match(/([\d.,]+\s*(?:Bytes|B|KB|MB|GB))/i);
+      const timeMatch = block.match(/datetime="([^"]+)"/i);
+      assets.push({
+        name,
+        url: `https://github.com${href}`,
+        size: sizeMatch ? parseSizeText(sizeMatch[1]) : null,
+        updatedAt: timeMatch ? timeMatch[1] : null,
+      });
+    }
+    return {
+      repo: slug,
+      tag,
+      publishedAt: new Date().toISOString(),
+      releaseUrl: `https://github.com/${slug}/releases/tag/${encodeURIComponent(tag)}`,
+      assets,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveLatestRelease(repo) {
   const slug = cleanRepoSlug(repo);
   if (!/^[^/]+\/[^/]+$/.test(slug)) return null;

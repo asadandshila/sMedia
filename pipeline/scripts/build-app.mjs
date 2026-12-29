@@ -2,7 +2,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanRepoSlug, computeSha256, downloadFile, resolveLatestRelease } from './github-utils.mjs';
-import { buildMorpheCustomIconDir, customizeApkBranding } from './customize-apk.mjs';
+import { buildMorpheCustomIconDir, customizeApkBranding, ensurePersistentKeystore, findJava } from './customize-apk.mjs';
 import { isValidAndroidPackage, toSMediaPackageName } from './package-name.mjs';
 
 const SUPPORTED_EXTS = ['apk', 'apkm', 'apks', 'xapk'];
@@ -175,14 +175,14 @@ function findSdkBuildTool(toolBaseName) {
   const candidates = [
     process.env.ANDROID_HOME,
     process.env.ANDROID_SDK_ROOT,
-    '/usr/local/lib/android/sdk',
+    process.platform === 'win32' ? 'D:\\AppData\\Android\\SDK' : '/usr/local/lib/android/sdk',
   ].filter(Boolean);
   for (const sdkRoot of candidates) {
     const btDir = path.join(sdkRoot, 'build-tools');
     if (!fs.existsSync(btDir)) continue;
     const vers = fs.readdirSync(btDir).sort().reverse();
     for (const v of vers) {
-      for (const ext of process.platform === 'win32' ? ['.bat', '.exe', ''] : ['']) {
+      for (const ext of process.platform === 'win32' ? ['.exe', '.bat', ''] : ['']) {
         const cand = path.join(btDir, v, `${toolBaseName}${ext}`);
         if (fs.existsSync(cand)) return cand;
       }
@@ -193,6 +193,24 @@ function findSdkBuildTool(toolBaseName) {
 
 function findApkSigner() {
   return findSdkBuildTool('apksigner');
+}
+
+/**
+ * Invokes apksigner via `java -jar <build-tools>/lib/apksigner.jar` when available.
+ * Avoids Windows Node 22+ `spawnSync ...apksigner.bat EINVAL` failures completely.
+ */
+function execApkSignerSync(apksignerPath, args) {
+  const apksignerJar = path.join(path.dirname(apksignerPath), 'lib', 'apksigner.jar');
+  if (fs.existsSync(apksignerJar)) {
+    return execFileSync(findJava(), ['-jar', apksignerJar, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  }
+  return execFileSync(apksignerPath, args, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 }
 
 function listApkAbis(apkPath) {
@@ -237,6 +255,9 @@ function inspectBuiltApk(apkPath) {
     targetSdk: null,
     abis: listApkAbis(apkPath),
     signatureVerified: false,
+    v2Signed: false,
+    v3Signed: false,
+    signerSha256: null,
   };
   const aapt2 = findSdkBuildTool('aapt2');
   if (aapt2) {
@@ -263,13 +284,14 @@ function inspectBuiltApk(apkPath) {
   const apksigner = findApkSigner();
   if (apksigner) {
     try {
-      // Android 7.0+ (API 24+) accepts APK Signature Scheme v2 without legacy v1 JAR MANIFEST.MF
+      // Android 7.0+ (API 24+) accepts APK Signature Scheme v2/v3 without legacy v1 JAR MANIFEST.MF
       const verifyMinSdk = String(Math.max(24, info.minSdk || 24));
-      execFileSync(apksigner, ['verify', '--min-sdk-version', verifyMinSdk, apkPath], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
+      const out = execApkSignerSync(apksigner, ['verify', '--min-sdk-version', verifyMinSdk, '--verbose', '--print-certs', apkPath]);
       info.signatureVerified = true;
+      info.v2Signed = /Verified using v2 scheme.*?:\s*true/i.test(out);
+      info.v3Signed = /Verified using v3 scheme.*?:\s*true/i.test(out);
+      const certM = out.match(/certificate SHA-256 digest:\s*([0-9a-fA-F:]+)/);
+      if (certM) info.signerSha256 = certM[1].replace(/[:\s]/g, '').toLowerCase();
     } catch (err) {
       throw new Error(`Built APK failed apksigner verification: ${err instanceof Error ? err.message : err}`);
     }
@@ -291,10 +313,7 @@ function verifyApkSignature(apkPath, allowedSha256List) {
 
   if (apksigner) {
     try {
-      output = execFileSync(apksigner, ['verify', '--print-certs', apkPath], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
+      output = execApkSignerSync(apksigner, ['verify', '--print-certs', apkPath]);
       const m = output.match(/certificate SHA-256 digest:\s*([0-9a-fA-F:]+)/);
       if (m) {
         const fp = m[1].replace(/[:\s]/g, '').toLowerCase();
@@ -825,13 +844,17 @@ async function main() {
     console.log(`Side-by-side mode enabled: ${app.packageName} -> ${targetPackageName}`);
   }
 
-  const keystorePath =
-    process.env.SMEDIA_KEYSTORE_PATH && fs.existsSync(process.env.SMEDIA_KEYSTORE_PATH)
-      ? process.env.SMEDIA_KEYSTORE_PATH
-      : null;
-  const keystorePass = process.env.SMEDIA_KEYSTORE_PASS || '';
-  const keyAlias = process.env.SMEDIA_KEY_ALIAS || '';
-  const keyPass = process.env.SMEDIA_KEY_PASS || keystorePass;
+  // Always sign with a persistent keystore (CI secret keystore, or persistent ~/.smedia/smedia-signing.jks)
+  const signing = ensurePersistentKeystore({
+    keystorePath: process.env.SMEDIA_KEYSTORE_PATH || null,
+    keystorePass: process.env.SMEDIA_KEYSTORE_PASS || '',
+    keyAlias: process.env.SMEDIA_KEY_ALIAS || '',
+    keyPass: process.env.SMEDIA_KEY_PASS || '',
+  });
+  const keystorePath = signing.keystorePath;
+  const keystorePass = signing.keystorePass;
+  const keyAlias = signing.keyAlias;
+  const keyPass = signing.keyPass;
 
   let currentInput = merged.apkPath;
   const usedBundles = [];
@@ -1007,7 +1030,7 @@ async function main() {
   const finalVersion = builtInfo.versionName || stock.version;
   const isActuallySideBySide = finalPackageName !== app.packageName;
   console.log(
-    `Built APK verified: pkg=${finalPackageName} ver=${finalVersion} label=${builtInfo.appLabel || app.name} abis=[${builtInfo.abis.join(',')}] minSdk=${builtInfo.minSdk} targetSdk=${builtInfo.targetSdk} sigVerified=${builtInfo.signatureVerified}`
+    `Built APK verified: pkg=${finalPackageName} ver=${finalVersion} label=${builtInfo.appLabel || app.name} abis=[${builtInfo.abis.join(',')}] minSdk=${builtInfo.minSdk} targetSdk=${builtInfo.targetSdk} sigVerified=${builtInfo.signatureVerified} v2=${builtInfo.v2Signed} v3=${builtInfo.v3Signed} signer=${builtInfo.signerSha256 ? builtInfo.signerSha256.slice(0, 12) : 'none'}`
   );
 
   writeMeta({
@@ -1031,6 +1054,9 @@ async function main() {
     minSdk: builtInfo.minSdk,
     targetSdk: builtInfo.targetSdk,
     signatureVerified: builtInfo.signatureVerified,
+    v2Signed: builtInfo.v2Signed,
+    v3Signed: builtInfo.v3Signed,
+    signerSha256: builtInfo.signerSha256,
     bundles: usedBundles,
     fileName: path.basename(currentInput),
     fileSize: stat.size,

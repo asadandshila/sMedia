@@ -631,6 +631,196 @@
           ]
         }
       ]
+    },
+    {
+      "id": "telegram",
+      "packageName": "org.telegram.messenger",
+      "patchedPackageName": "smedia.telegram.com",
+      "sideBySide": true,
+      "name": "Telegram",
+      "category": "Social",
+      "description": "Ad-free Telegram with anti-recall, ghost mode, privacy controls, and media enhancements via HushTelegram (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/PyZ3akMGXPV0tKKirKNwfO--PSQW3FHR6rD_H9mAaukZ8LiHyYFuBLeU8UZ2ok6r5SP79-3prkfybWKh98AZAD0=s128-rw",
+      "recommendedVersion": "13.4.6",
+      "stockSource": {
+        "type": "stock-release-tag",
+        "assetName": "org.telegram.messenger.apk",
+        "autoFetch": true
+      },
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/telegram-fz-llc/telegram/",
+      "apkPureUrl": "https://apkpure.com/telegram/org.telegram.messenger",
+      "variants": [
+        {
+          "id": "hushtelegram",
+          "label": "HushTelegram (Morphe)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Hide Sponsored Ads", "Anti-Delete Messages", "Ghost & Privacy Tweaks"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["SysAdminDoc/HushTelegram"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "discord",
+      "packageName": "com.discord",
+      "patchedPackageName": "smedia.discord.com",
+      "sideBySide": true,
+      "name": "Discord",
+      "category": "Social",
+      "description": "Enhanced Discord with theme tweaks, link sanitization, privacy fixes, and quality-of-life patches via Venus-Patches (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/w2DdjDHGSj3DQElQQM0_J3PsNsALS-WD3CBeH0aXOYceR-F3aT02gFonhoFzz-Tc9ec8Dx9cLqh48-tzIFcP=s128-rw",
+      "recommendedVersion": "latest",
+      "stockSource": {
+        "type": "stock-release-tag",
+        "assetName": "com.discord.apk",
+        "autoFetch": true
+      },
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/discord-inc/discord-chat-for-gamers/",
+      "apkPureUrl": "https://apkpure.com/discord-talk-chat-hang-out/com.discord",
+      "variants": [
+        {
+          "id": "venus",
+          "label": "Venus (Morphe)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Theme & UI Tweaks", "Remove Tracking", "Media Enhancements"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["VenusIsJaded/Venus-Patches"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soundcloud",
+      "packageName": "com.soundcloud.android",
+      "patchedPackageName": "smedia.soundcloud.com",
+      "sideBySide": true,
+      "name": "SoundCloud",
+      "category": "Music",
+      "description": "Ad-free SoundCloud music streaming with clutter removal and playback tweaks via Kondratjev (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/rfmCNUApzYntPTdAVmor5vpaOGxIUJWNlpED2pwKcDuCTUaf_2vJlOALNzX1PiejSgZIuAT8k0F5xIBU58JG3g=s128-rw",
+      "recommendedVersion": "latest",
+      "stockSource": {
+        "type": "stock-release-tag",
+        "assetName": "com.soundcloud.android.apk",
+        "autoFetch": true
+      },
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/soundcloud/soundcloud-soundcloud/",
+      "apkPureUrl": "https://apkpure.com/soundcloud-play-music-songs/com.soundcloud.android",
+      "variants": [
+        {
+          "id": "kondratjev",
+          "label": "Kondratjev (Morphe)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Block Audio & UI Ads", "Hide Telemetry", "Clean Player"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["kondratjev/morphe-patches"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pinterest",
+      "packageName": "com.pinterest",
+      "patchedPackageName": "smedia.pinterest.com",
+      "sideBySide": true,
+      "name": "Pinterest",
+      "category": "Social",
+      "description": "Ad-free Pinterest with promoted pin hiding, clean feed, and link sanitization via Browzomje (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/VExMwhu9Fe5kz72YnPWP6mHrNA5WfgZ-PJMnBnQmXFpLncTAOaaHtK4b8w7b2xxGxtqycDatYslVyNSLucl9QA=s128-rw",
+      "recommendedVersion": "latest",
+      "stockSource": {
+        "type": "stock-release-tag",
+        "assetName": "com.pinterest.apk",
+        "autoFetch": true
+      },
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/pinterest/pinterest/",
+      "apkPureUrl": "https://apkpure.com/pinterest/com.pinterest",
+      "variants": [
+        {
+          "id": "browzomje",
+          "label": "Browzomje (Morphe)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Hide Promoted Pins", "Remove Tracking", "Clean Browse"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["browzomje/browzomje-patches"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chess",
+      "packageName": "com.chess",
+      "patchedPackageName": "smedia.chess.com",
+      "sideBySide": true,
+      "name": "Chess.com",
+      "category": "Productivity",
+      "description": "Ad-free Chess.com with UI cleanups and side-by-side install support via PrathxmOp (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/JO7Z75U1oypXpNTAklroO5emKWePni0sK9zn1E_nRgqmbAHoMxz1oQHDfSTpcycdht92dTBejkpEDXttGeCWN74=s128-rw",
+      "recommendedVersion": "latest",
+      "stockSource": {
+        "type": "stock-release-tag",
+        "assetName": "com.chess.apk",
+        "autoFetch": true
+      },
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/chess-com/chess-play-learn/",
+      "apkPureUrl": "https://apkpure.com/chess-play-and-learn/com.chess",
+      "variants": [
+        {
+          "id": "prathxm",
+          "label": "Prathxm (Morphe)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Block Ads", "Clean Board UI", "Clone Supported"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["PrathxmOp/Prathxm-Patches"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        }
+      ]
     }
   ]
 }

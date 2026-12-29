@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolveLatestRelease } from './github-utils.mjs';
+import { resolveLatestRelease, resolveReleaseByTag } from './github-utils.mjs';
 import { toSMediaPackageName } from './package-name.mjs';
 
 function parseArgs(argv) {
@@ -116,6 +116,9 @@ const appsOut = matrix.apps.map((app) => {
         minSdk: ciMeta.minSdk || null,
         targetSdk: ciMeta.targetSdk || null,
         signatureVerified: Boolean(ciMeta.signatureVerified),
+        v2Signed: Boolean(ciMeta.v2Signed),
+        v3Signed: Boolean(ciMeta.v3Signed),
+        signerSha256: ciMeta.signerSha256 || null,
         bundles: ciMeta.bundles || [],
         fileName: ciMeta.fileName || null,
         fileSize: ciMeta.fileSize || 0,
@@ -268,6 +271,42 @@ const clientTagVer =
     : desktopVersion;
 const resolvedClientVersion = compareSemver(desktopVersion, clientTagVer) >= 0 ? desktopVersion : clientTagVer;
 
+// Index any on-demand APKs published to the "custom-builds" release so every app
+// built through Custom App Build shows up directly as "Ready to download" across all clients.
+const customBuilds = [];
+if (clientsRepo && !clientsRepo.includes('YOUR_GITHUB_USERNAME')) {
+  const customRel = await resolveReleaseByTag(clientsRepo, 'custom-builds');
+  if (customRel && Array.isArray(customRel.assets)) {
+    for (const asset of customRel.assets) {
+      if (!/\.apk$/i.test(asset.name)) continue;
+      const m = asset.name.match(/^sMedia-(.+)-custom-(.+)\.apk$/i);
+      const rawSlug = m ? m[1] : asset.name.replace(/\.apk$/i, '');
+      const ver = m ? m[2] : 'custom';
+      const niceName = rawSlug
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+      customBuilds.push({
+        id: rawSlug,
+        name: niceName || rawSlug,
+        version: ver,
+        fileName: asset.name,
+        fileSize: asset.size || 0,
+        downloadUrl: asset.url,
+        builtAt: asset.updatedAt || customRel.publishedAt || new Date().toISOString(),
+      });
+    }
+  }
+}
+
+const signerSet = new Set();
+for (const a of appsOut) {
+  for (const v of a.variants) {
+    if (v.signerSha256) signerSet.add(v.signerSha256);
+  }
+}
+
 const manifest = {
   schemaVersion: 2,
   generatedAt: new Date().toISOString(),
@@ -276,6 +315,12 @@ const manifest = {
   stockReleaseTag: matrix.stockReleaseTag || 'stock-apks',
   acceptedFormats: matrix.acceptedFormats || ['apk', 'apkm', 'apks', 'xapk'],
   sideBySide: matrix.sideBySide || { enabled: true, pattern: 'smedia.{app}.com' },
+  signing: {
+    scheme: 'v2+v3',
+    persistentKey: signerSet.size === 1,
+    signerSha256: signerSet.size > 0 ? Array.from(signerSet)[0] : null,
+  },
+  customBuilds,
   clients: {
     version: resolvedClientVersion,
     releaseTag: clientsTag,

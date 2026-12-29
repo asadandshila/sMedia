@@ -434,7 +434,7 @@ private fun SMediaStandaloneApp(
                     onCheckUpdates = {
                         refreshFeed(true)
                         val latest = feed?.clients?.version
-                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.6.0", latest)) {
+                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.7.0", latest)) {
                             "Update available: sMedia v$latest"
                         } else {
                             "Checking latest sMedia release..."
@@ -1055,7 +1055,7 @@ private fun SettingsScreen(
     var repo by remember { mutableStateOf(SMediaRepository.getGithubRepo(context)) }
     var manifestUrl by remember { mutableStateOf(SMediaRepository.getManifestUrl(context)) }
     var token by remember { mutableStateOf(SMediaRepository.getGithubToken(context)) }
-    val currentVer = "2.6.0"
+    val currentVer = "2.7.0"
     val latestClient = feed?.clients
     val updateAvailable = latestClient != null && SMediaRepository.isNewerVersion(currentVer, latestClient.version)
 

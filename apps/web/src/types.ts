@@ -29,6 +29,9 @@ export interface ManifestVariant {
   minSdk?: number | null;
   targetSdk?: number | null;
   signatureVerified?: boolean;
+  v2Signed?: boolean;
+  v3Signed?: boolean;
+  signerSha256?: string | null;
   sourceFormat?: string | null;
   mergedWithApkEditor?: boolean;
   bundles: string[];
@@ -103,6 +106,16 @@ export interface ClientUpdateStatus {
   error?: string | null;
 }
 
+export interface CustomBuildEntry {
+  id: string;
+  name: string;
+  version: string;
+  fileName: string;
+  fileSize: number;
+  downloadUrl: string;
+  builtAt: string;
+}
+
 export interface SMediaManifest {
   schemaVersion: number;
   generatedAt: string;
@@ -111,6 +124,8 @@ export interface SMediaManifest {
   stockReleaseTag: string;
   acceptedFormats?: string[];
   sideBySide?: { enabled: boolean; pattern: string };
+  signing?: { scheme: string; persistentKey: boolean; signerSha256: string | null };
+  customBuilds?: CustomBuildEntry[];
   clients?: ClientReleaseInfo;
   categories: string[];
   patchers: ManifestPatcher[];

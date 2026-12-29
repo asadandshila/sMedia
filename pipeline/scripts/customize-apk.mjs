@@ -1,10 +1,11 @@
 import { execFileSync, spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { downloadFile, resolveLatestRelease } from './github-utils.mjs';
 
-function findSdkBuildTool(toolBaseName) {
+export function findSdkBuildTool(toolBaseName) {
   const candidates = [
     process.env.ANDROID_HOME,
     process.env.ANDROID_SDK_ROOT,
@@ -15,7 +16,7 @@ function findSdkBuildTool(toolBaseName) {
     if (!fs.existsSync(btDir)) continue;
     const vers = fs.readdirSync(btDir).sort().reverse();
     for (const v of vers) {
-      for (const ext of process.platform === 'win32' ? ['.bat', '.exe', ''] : ['']) {
+      for (const ext of process.platform === 'win32' ? ['.exe', '.bat', ''] : ['']) {
         const cand = path.join(btDir, v, `${toolBaseName}${ext}`);
         if (fs.existsSync(cand)) return cand;
       }
@@ -24,7 +25,7 @@ function findSdkBuildTool(toolBaseName) {
   return null;
 }
 
-function findJava() {
+export function findJava() {
   if (process.env.JAVA_HOME) {
     const bin = path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
     if (fs.existsSync(bin)) return bin;
@@ -38,6 +39,89 @@ function findKeytool() {
     if (fs.existsSync(bin)) return bin;
   }
   return 'keytool';
+}
+
+/**
+ * Resolves a persistent signing keystore so every APK built by sMedia shares one
+ * consistent certificate across updates (preventing signature-mismatch errors).
+ * - Uses provided/CI keystore when present.
+ * - Otherwise creates & permanently reuses ~/.smedia/smedia-signing.jks (PKCS12, RSA-2048, ~27 years).
+ */
+export function ensurePersistentKeystore({
+  keystorePath = null,
+  keystorePass = '',
+  keyAlias = '',
+  keyPass = '',
+} = {}) {
+  if (keystorePath && fs.existsSync(keystorePath)) {
+    const ksPass = String(keystorePass || 'smedia123456').trim();
+    return {
+      keystorePath,
+      keystorePass: ksPass,
+      keyAlias: String(keyAlias || 'smedia').trim(),
+      keyPass: String(keyPass || ksPass).trim(),
+      isPersistent: true,
+    };
+  }
+
+  const smediaDir = path.join(os.homedir(), '.smedia');
+  const ksFile = path.join(smediaDir, 'smedia-signing.jks');
+  const cfgFile = path.join(smediaDir, 'signing-config.json');
+  fs.mkdirSync(smediaDir, { recursive: true });
+
+  if (fs.existsSync(ksFile) && fs.existsSync(cfgFile)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+      if (cfg.keystorePass && cfg.keyAlias) {
+        return {
+          keystorePath: ksFile,
+          keystorePass: cfg.keystorePass,
+          keyAlias: cfg.keyAlias,
+          keyPass: cfg.keyPass || cfg.keystorePass,
+          isPersistent: true,
+        };
+      }
+    } catch {
+      // Fall through and check/create cleanly if config was corrupted
+    }
+  }
+
+  // Never overwrite an existing keystore whose config exists; generate fresh PKCS12 once per machine
+  const genPass = crypto.randomBytes(18).toString('base64url');
+  const alias = 'smedia';
+  if (fs.existsSync(ksFile)) {
+    const backup = `${ksFile}.${Date.now()}.bak`;
+    try { fs.renameSync(ksFile, backup); } catch { /* ignore */ }
+  }
+  execFileSync(
+    findKeytool(),
+    [
+      '-genkeypair', '-noprompt',
+      '-storetype', 'PKCS12',
+      '-keystore', ksFile,
+      '-storepass', genPass,
+      '-keypass', genPass,
+      '-alias', alias,
+      '-keyalg', 'RSA',
+      '-keysize', '2048',
+      '-validity', '10000',
+      '-dname', 'CN=sMedia Local Signing, OU=Personal, O=sMedia, L=Local, ST=NA, C=US',
+    ],
+    { stdio: 'ignore' }
+  );
+  fs.writeFileSync(
+    cfgFile,
+    JSON.stringify({ keystorePass: genPass, keyAlias: alias, keyPass: genPass, createdAt: new Date().toISOString() }, null, 2) + '\n',
+    { encoding: 'utf8', mode: 0o600 }
+  );
+  console.log(`Initialized persistent signing keystore: ${ksFile}`);
+  return {
+    keystorePath: ksFile,
+    keystorePass: genPass,
+    keyAlias: alias,
+    keyPass: genPass,
+    isPersistent: true,
+  };
 }
 
 function runCommand(bin, args) {
@@ -408,24 +492,8 @@ export async function customizeApkBranding({
       if (fs.existsSync(alignedApk)) toSignApk = alignedApk;
     }
 
-    // Sign with provided keystore or ephemeral release key via apksigner v2
-    let ks = keystorePath && fs.existsSync(keystorePath) ? keystorePath : null;
-    let ksPass = keystorePass || 'smedia123456';
-    let kAlias = keyAlias || 'smedia';
-    let kPass = keyPass || ksPass;
-    if (!ks) {
-      ks = path.join(tempRoot, 'smedia-ephemeral.jks');
-      execFileSync(
-        findKeytool(),
-        [
-          '-genkeypair', '-v', '-keystore', ks, '-storepass', ksPass, '-keypass', kPass,
-          '-alias', kAlias, '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000',
-          '-dname', 'CN=sMedia, OU=Custom, O=sMedia, L=Local, ST=NA, C=US',
-        ],
-        { stdio: 'ignore' }
-      );
-    }
-
+    // Sign with persistent keystore via apksigner v2 + v3 (plus v1 only if legacy minSdk < 24)
+    const signing = ensurePersistentKeystore({ keystorePath, keystorePass, keyAlias, keyPass });
     const apksigner = findSdkBuildTool('apksigner');
     if (!apksigner) {
       throw new Error('apksigner not found in ANDROID_HOME/build-tools (needed to re-sign customized APK).');
@@ -434,12 +502,13 @@ export async function customizeApkBranding({
     const apksignerJar = path.join(path.dirname(apksigner), 'lib', 'apksigner.jar');
     const signArgs = [
       'sign',
-      '--ks', ks,
-      '--ks-pass', `pass:${ksPass}`,
-      '--ks-key-alias', kAlias,
-      '--key-pass', `pass:${kPass}`,
+      '--ks', signing.keystorePath,
+      '--ks-pass', `pass:${signing.keystorePass}`,
+      '--ks-key-alias', signing.keyAlias,
+      '--key-pass', `pass:${signing.keyPass}`,
       '--v1-signing-enabled', 'false',
       '--v2-signing-enabled', 'true',
+      '--v3-signing-enabled', 'true',
       '--out', outputApk,
       toSignApk,
     ];
@@ -458,7 +527,7 @@ export async function customizeApkBranding({
 }
 
 // Standalone CLI mode: node customize-apk.mjs --in a.apk --out b.apk --name "My App" --icon logo.png
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
+if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
   const argv = process.argv.slice(2);
   const opts = {};
   for (let i = 0; i < argv.length; i++) {

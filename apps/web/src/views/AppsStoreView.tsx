@@ -364,7 +364,10 @@ export function AppsStoreView({
               {readyEntries.length > 0 ? 'Ready to download now' : 'Full patchable app catalog'}
             </h2>
             <p className="text-xs max-w-2xl leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              Browse all {allItems.length.toLocaleString()} patchable Android apps across {catalog?.totalBundles?.toLocaleString() || '970+'} patch bundles. Pin any app into your automated GitHub Actions pipeline with side-by-side <code>smedia.&lt;app&gt;.com</code> package IDs.
+              {readyEntries.length} pre-built APKs are hosted ready right now ({(manifest?.customBuilds?.length || 0) > 0 ? `plus ${manifest?.customBuilds?.length} custom build(s), ` : ''}v2/v3 signed with a persistent sMedia key for clean updates). Every other app across all {allItems.length.toLocaleString()} titles can be customized and built on demand in 1 click (locally in sMedia Desktop with zero token, or via GitHub Actions).
+            </p>
+            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              Note: GitHub Release limits prevent pre-storing all {allItems.length.toLocaleString()} APKs (~300+ GB), so popular apps stay pre-built while every remaining app builds on demand. Consistent v2/v3 signing prevents corrupted-APK errors; Play Protect may still display an informational notice on modified third-party apps.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -372,16 +375,50 @@ export function AppsStoreView({
               className="text-xs px-3 py-1.5 rounded-xl font-medium tabular-nums"
               style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}
             >
-              {allItems.length.toLocaleString()} apps · {catalog?.totalBundles?.toLocaleString() || '—'} bundles · {readyEntries.length} ready APKs
+              {readyEntries.length} pre-built · {(manifest?.customBuilds?.length || 0) > 0 ? `${manifest?.customBuilds?.length} custom · ` : ''}{allItems.length.toLocaleString()} buildable
             </span>
+            {manifest?.signing?.signerSha256 && (
+              <span
+                className="text-[11px] font-mono px-2.5 py-1.5 rounded-xl"
+                style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald-bright)' }}
+                title={`Persistent signer SHA-256: ${manifest.signing.signerSha256}`}
+              >
+                v2/v3 Signed · {manifest.signing.signerSha256.slice(0, 8)}
+              </span>
+            )}
             <button onClick={onOpenSettings} className="smedia-btn-secondary px-3 py-1.5 text-xs cursor-pointer">
               Connect GitHub repo
             </button>
           </div>
         </div>
 
-        {readyEntries.length > 0 && (
+        {((manifest?.customBuilds?.length || 0) > 0 || readyEntries.length > 0) && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+            {(manifest?.customBuilds || []).map((cb) => (
+              <div
+                key={`cb:${cb.fileName}`}
+                className="smedia-raised rounded-xl p-3 flex items-center justify-between gap-3 border"
+                style={{ borderColor: 'var(--accent-amber)' }}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <AppIcon alt={cb.name} fallback={cb.name} size="sm" accent="var(--accent-amber)" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                      {cb.name} <span className="text-[10px] font-normal" style={{ color: 'var(--accent-amber)' }}>Custom</span>
+                    </div>
+                    <div className="text-[11px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+                      v{cb.version.replace(/^v/, '')} · {formatBytes(cb.fileSize)}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => openExternalUrl(cb.downloadUrl)}
+                  className="smedia-btn-primary px-2.5 py-1.5 text-[11px] flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" /> APK
+                </button>
+              </div>
+            ))}
             {readyEntries.map(({ app, variant }) => {
               const key = `${app.id}:${variant.id}`;
               const pct = downloadProgress[key];
@@ -656,7 +693,12 @@ export function AppsStoreView({
                         </span>
                       )}
                       {variant.signatureVerified && (
-                        <span style={{ color: 'var(--accent-emerald-bright)' }}>✓ Signed</span>
+                        <span
+                          style={{ color: 'var(--accent-emerald-bright)' }}
+                          title={variant.signerSha256 ? `Persistent signer SHA-256: ${variant.signerSha256}` : 'Verified signature'}
+                        >
+                          ✓ {variant.v2Signed && variant.v3Signed ? 'v2/v3 Signed' : variant.v3Signed ? 'v3 Signed' : variant.v2Signed ? 'v2 Signed' : 'Signed'}
+                        </span>
                       )}
                       {item.catalogMeta && <span>{item.catalogMeta.bc} community bundles</span>}
                       {variant.fileSize > 0 && <span>{formatBytes(variant.fileSize)}</span>}
@@ -885,7 +927,7 @@ export function AppsStoreView({
                     }
                     className="smedia-btn-primary px-3 py-1.5 text-xs ml-auto flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Combine className="w-3.5 h-3.5" /> Customize &amp; Build
+                    <Combine className="w-3.5 h-3.5" /> Build &amp; Download
                   </button>
                 </div>
               </div>
