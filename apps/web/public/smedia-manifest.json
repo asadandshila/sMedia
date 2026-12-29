@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T16:53:20.054Z",
+  "generatedAt": "2026-12-29T17:01:13.690Z",
   "repository": "asadandshila/sMedia",
   "releaseTag": "builds-latest",
   "stockReleaseTag": "stock-apks",
@@ -17,7 +17,7 @@
     "updateProviders": true
   },
   "signing": {
-    "scheme": "v2+v3",
+    "scheme": "v2",
     "persistentKey": true,
     "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4"
   },
@@ -29,7 +29,7 @@
     "windowsInstallerUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia-Setup.exe",
     "windowsPortableUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia.exe",
     "androidApkUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia.apk",
-    "updatedAt": "2026-12-29T16:53:20.054Z"
+    "updatedAt": "2026-12-29T17:01:13.690Z"
   },
   "categories": [
     "Video",
@@ -1315,7 +1315,7 @@
       "category": "Social",
       "description": "Ad-free Pinterest with promoted pin hiding, clean feed, and link sanitization via Browzomje (Morphe).",
       "iconUrl": "https://play-lh.googleusercontent.com/VExMwhu9Fe5kz72YnPWP6mHrNA5WfgZ-PJMnBnQmXFpLncTAOaaHtK4b8w7b2xxGxtqycDatYslVyNSLucl9QA=s128-rw",
-      "recommendedVersion": "latest",
+      "recommendedVersion": "14.11.0",
       "apkMirrorUrl": "https://www.apkmirror.com/apk/pinterest/pinterest/",
       "apkPureUrl": "https://apkpure.com/pinterest/com.pinterest",
       "stockAssetName": "com.pinterest.apk",
@@ -1343,14 +1343,16 @@
             }
           ],
           "status": "ready",
-          "version": "2000000000.0.0-CrOS",
-          "patcherVersion": "stock:apkeep-apkpure, morphe:v2.9.0",
+          "version": "14.11.0",
+          "patcherVersion": "apkeditor:V1.4.9, stock:apkeep-apkpure, morphe:v2.9.0",
           "patchedPackageName": "smedia.pinterest.com",
           "sideBySide": true,
           "appLabel": "Pinterest",
-          "abis": [],
-          "minSdk": 19,
-          "targetSdk": 29,
+          "abis": [
+            "arm64-v8a"
+          ],
+          "minSdk": 28,
+          "targetSdk": 35,
           "signatureVerified": true,
           "v2Signed": true,
           "v3Signed": false,
@@ -1359,13 +1361,13 @@
             "browzomje/browzomje-patches@v1.23.0",
             "MorpheApp/morphe-patches@v2.8.0"
           ],
-          "fileName": "sMedia-pinterest-browzomje-latest.apk",
-          "fileSize": 565253,
-          "sha256": "2ac9fb4031ba7f5add63f9fe31284ccfdaab9c4dfdfa1844363db7218d73c769",
-          "sourceFormat": "apk",
-          "mergedWithApkEditor": false,
-          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-pinterest-browzomje-latest.apk",
-          "builtAt": "2026-12-29T16:49:17.797Z",
+          "fileName": "sMedia-pinterest-browzomje-14.11.0.apk",
+          "fileSize": 60755605,
+          "sha256": "6403a77504e843953b3f5dc981e562d2fbd7f797a68b69726f6b1b7ea3efcd15",
+          "sourceFormat": "xapk",
+          "mergedWithApkEditor": true,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-pinterest-browzomje-14.11.0.apk",
+          "builtAt": "2026-12-29T17:00:51.536Z",
           "note": null
         }
       ]
@@ -1438,6 +1440,66 @@
     }
   ],
   "updates": [
+    {
+      "id": "pinterest-browzomje-1798563673418",
+      "type": "apk-build",
+      "appId": "pinterest",
+      "appName": "Pinterest",
+      "variantLabel": "Browzomje (Morphe)",
+      "patcher": "community",
+      "version": "14.11.0",
+      "summary": "Published Pinterest (Browzomje (Morphe)) v14.11.0 via GitHub Actions.",
+      "date": "2026-12-29T17:00:51.536Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-pinterest-browzomje-14.11.0.apk"
+    },
+    {
+      "id": "patcher-MorpheApp/morphe-desktop-v2.9.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Morphe Desktop CLI",
+      "variantLabel": "CLI",
+      "patcher": "morphe",
+      "version": "v2.9.0",
+      "summary": "Latest upstream release detected: Morphe Desktop CLI v2.9.0.",
+      "date": "2026-12-29T17:01:13.418Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0"
+    },
+    {
+      "id": "patcher-MorpheApp/morphe-patches-v2.8.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Morphe Official Patches",
+      "variantLabel": "PATCHES",
+      "patcher": "morphe",
+      "version": "v2.8.0",
+      "summary": "Latest upstream release detected: Morphe Official Patches v2.8.0.",
+      "date": "2026-12-29T17:01:13.418Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0"
+    },
+    {
+      "id": "patcher-crimera/piko-v3.13.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Piko (X / Instagram)",
+      "variantLabel": "PATCHES",
+      "patcher": "morphe",
+      "version": "v3.13.0",
+      "summary": "Latest upstream release detected: Piko (X / Instagram) v3.13.0.",
+      "date": "2026-12-29T17:01:13.418Z",
+      "downloadUrl": "https://github.com/crimera/piko/releases/tag/v3.13.0"
+    },
+    {
+      "id": "patcher-spicetify/morphe-patches-v1.4.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Spicetify Morphe (Spotify)",
+      "variantLabel": "PATCHES",
+      "patcher": "morphe",
+      "version": "v1.4.0",
+      "summary": "Latest upstream release detected: Spicetify Morphe (Spotify) v1.4.0.",
+      "date": "2026-12-29T17:01:13.418Z",
+      "downloadUrl": "https://github.com/spicetify/morphe-patches/releases/tag/v1.4.0"
+    },
     {
       "id": "chess-prathxm-1798563199758",
       "type": "apk-build",
@@ -1689,54 +1751,6 @@
       "summary": "Published Morphe MicroG (Official Release) v8.0.1 via GitHub Actions.",
       "date": "2026-12-29T16:49:03.913Z",
       "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk"
-    },
-    {
-      "id": "patcher-MorpheApp/morphe-desktop-v2.9.0",
-      "type": "patcher-release",
-      "appId": null,
-      "appName": "Morphe Desktop CLI",
-      "variantLabel": "CLI",
-      "patcher": "morphe",
-      "version": "v2.9.0",
-      "summary": "Latest upstream release detected: Morphe Desktop CLI v2.9.0.",
-      "date": "2026-12-29T16:53:19.758Z",
-      "downloadUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0"
-    },
-    {
-      "id": "patcher-MorpheApp/morphe-patches-v2.8.0",
-      "type": "patcher-release",
-      "appId": null,
-      "appName": "Morphe Official Patches",
-      "variantLabel": "PATCHES",
-      "patcher": "morphe",
-      "version": "v2.8.0",
-      "summary": "Latest upstream release detected: Morphe Official Patches v2.8.0.",
-      "date": "2026-12-29T16:53:19.758Z",
-      "downloadUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0"
-    },
-    {
-      "id": "patcher-crimera/piko-v3.13.0",
-      "type": "patcher-release",
-      "appId": null,
-      "appName": "Piko (X / Instagram)",
-      "variantLabel": "PATCHES",
-      "patcher": "morphe",
-      "version": "v3.13.0",
-      "summary": "Latest upstream release detected: Piko (X / Instagram) v3.13.0.",
-      "date": "2026-12-29T16:53:19.758Z",
-      "downloadUrl": "https://github.com/crimera/piko/releases/tag/v3.13.0"
-    },
-    {
-      "id": "patcher-spicetify/morphe-patches-v1.4.0",
-      "type": "patcher-release",
-      "appId": null,
-      "appName": "Spicetify Morphe (Spotify)",
-      "variantLabel": "PATCHES",
-      "patcher": "morphe",
-      "version": "v1.4.0",
-      "summary": "Latest upstream release detected: Spicetify Morphe (Spotify) v1.4.0.",
-      "date": "2026-12-29T16:53:19.758Z",
-      "downloadUrl": "https://github.com/spicetify/morphe-patches/releases/tag/v1.4.0"
     },
     {
       "id": "duolingo-hxreborn-1798562107254",
@@ -2145,18 +2159,6 @@
       "summary": "Published Twitch (Hoomans (Morphe)) v30.7.2 via GitHub Actions.",
       "date": "2026-12-29T14:41:19.814Z",
       "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-twitch-hoomans-30.7.2.apk"
-    },
-    {
-      "id": "spotify-spicetify-1798555338922",
-      "type": "apk-build",
-      "appId": "spotify",
-      "appName": "Spotify",
-      "variantLabel": "Spicetify (Morphe)",
-      "patcher": "community",
-      "version": "9.2.10.3040",
-      "summary": "Published Spotify (Spicetify (Morphe)) v9.2.10.3040 via GitHub Actions.",
-      "date": "2026-12-29T14:41:09.557Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-spotify-spicetify-latest.apk"
     }
   ]
 }
