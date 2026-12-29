@@ -213,6 +213,50 @@ function verifyApkSignature(apkPath, allowedSha256List) {
  * Fetches compatible target versions and official publisher SHA-256 certificate fingerprints
  * from the active bundle repositories' patches-list.json (supports both Morphe array and map schemas).
  */
+async function fetchBundlePatchesMetadata(bundleRefs, targetPkg) {
+  const patches = [];
+  for (const ref of bundleRefs) {
+    const slug = cleanRepoSlug(ref);
+    if (!/^[^/]+\/[^/]+$/.test(slug)) continue;
+    let parsed = null;
+    for (const branch of ['main', 'master']) {
+      try {
+        const res = await fetch(`https://raw.githubusercontent.com/${slug}/${branch}/patches-list.json`, {
+          headers: { 'User-Agent': 'sMedia-Pipeline/2.5' },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!res.ok) continue;
+        parsed = await res.json();
+        break;
+      } catch {
+        // try next branch
+      }
+    }
+    if (!parsed) continue;
+    const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.patches) ? parsed.patches : [];
+    for (const p of list) {
+      if (!p?.name) continue;
+      const cp = p.compatiblePackages;
+      let matches = false;
+      if (!cp) {
+        matches = true;
+      } else if (Array.isArray(cp)) {
+        matches = cp.length === 0 || cp.some((item) => !item?.packageName || item.packageName === targetPkg);
+      } else if (typeof cp === 'object') {
+        matches = Object.keys(cp).length === 0 || Boolean(cp[targetPkg]);
+      }
+      if (matches) {
+        patches.push({
+          name: String(p.name),
+          isDefault: p.default === true || p.use === true,
+          bundle: slug,
+        });
+      }
+    }
+  }
+  return patches;
+}
+
 async function fetchBundleCompatibility(bundleRefs, targetPkg) {
   const stableVersions = new Set();
   const experimentalVersions = new Set();
@@ -620,12 +664,14 @@ async function main() {
 
     const args = ['patch'];
     const stageBundles = [...(stage.bundles || [])];
-    // Ensure Morphe official bundle is present on final stage when cloning so "Clone app" patch is available
+    const customClonePatch = stage.clonePatch || null;
+    // Ensure Morphe official bundle is present on final stage when using built-in "Clone app"
     if (
       isFinal &&
       sideBySideEnabled &&
       targetPackageName !== app.packageName &&
       stage.engine === 'morphe' &&
+      !customClonePatch &&
       !stageBundles.some((b) => String(b).toLowerCase().includes('morpheapp/morphe-patches'))
     ) {
       stageBundles.push('MorpheApp/morphe-patches');
@@ -639,15 +685,33 @@ async function main() {
 
     args.push('-o', stageOut);
 
+    const hasPrefixFilter = Array.isArray(stage.includePatchPrefixes) && stage.includePatchPrefixes.length > 0;
     if (stage.engine === 'morphe') {
       if (stage.prerelease) args.push('--prerelease');
-      if (stage.exclusive) args.push('--exclusive');
+      if (stage.exclusive || hasPrefixFilter) args.push('--exclusive');
       if (stage.force || stock.usedForceFallback) args.push('--force');
       if (stage.continueOnError !== false) args.push('--continue-on-error');
       if (stage.stripLibs) args.push('--striplibs', stage.stripLibs);
     } else {
-      if (stage.exclusive) args.push('--exclusive');
+      if (stage.exclusive || hasPrefixFilter) args.push('--exclusive');
       if (stage.force || stock.usedForceFallback) args.push('--force');
+    }
+
+    if (hasPrefixFilter) {
+      const excludes = new Set(stage.excludePatches || []);
+      const bundlePatches = await fetchBundlePatchesMetadata(stage.bundles || [], app.packageName);
+      const matched = bundlePatches.filter(
+        (p) =>
+          p.isDefault &&
+          !excludes.has(p.name) &&
+          stage.includePatchPrefixes.some((pref) => p.name.startsWith(pref))
+      );
+      console.log(
+        `Prefix filter [${stage.includePatchPrefixes.join(', ')}] selected ${matched.length} default patch(es) for ${app.packageName}`
+      );
+      for (const p of matched) {
+        args.push('-e', p.name);
+      }
     }
 
     for (const p of stage.includePatches || []) args.push('-e', p);
@@ -656,7 +720,12 @@ async function main() {
 
     // Apply side-by-side package rename on the final stage
     if (isFinal && sideBySideEnabled && targetPackageName !== app.packageName) {
-      if (stage.engine === 'morphe') {
+      if (customClonePatch) {
+        args.push('-e', customClonePatch, `-OpackageName=${targetPackageName}`);
+        for (const [k, v] of Object.entries(stage.cloneOptions || {})) {
+          args.push(`-O${k}=${v}`);
+        }
+      } else if (stage.engine === 'morphe') {
         args.push(
           '-e', 'Clone app',
           `-OpackageName=${targetPackageName}`,

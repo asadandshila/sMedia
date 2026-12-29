@@ -253,6 +253,9 @@
               "continueOnError": true,
               "stripLibs": "arm64-v8a",
               "force": true,
+              "includePatchPrefixes": ["NewX:"],
+              "clonePatch": "NewX: Clone",
+              "cloneOptions": { "appName": "sMedia X" },
               "excludePatches": [],
               "options": {}
             }
@@ -267,8 +270,8 @@
       "sideBySide": true,
       "name": "Instagram",
       "category": "Social",
-      "description": "Hide feed and Reels ads, strip tracking parameters, and clean up suggested posts via Piko + HushGram (Morphe).",
-      "recommendedVersion": "458.0.0.58.163",
+      "description": "Hide feed and Reels ads, strip tracking parameters, and clean up suggested posts via HushGram (Morphe, 221 patches).",
+      "recommendedVersion": "460.0.0.45.74",
       "stockSource": {
         "type": "stock-release-tag",
         "assetName": "com.instagram.android.apk",
@@ -278,15 +281,15 @@
       "apkPureUrl": "https://apkpure.com/instagram-android/com.instagram.android",
       "variants": [
         {
-          "id": "universal",
-          "label": "Piko (Morphe)",
+          "id": "hushgram",
+          "label": "HushGram (Morphe)",
           "patcher": "community",
           "enabled": true,
-          "features": ["Hide Ads", "Hide Suggested Content", "Sanitize Share Links", "Download Tweaks"],
+          "features": ["Hide Ads", "Ghost Mode & Anonymous Views", "Download Reels & Stories", "Sanitize Share Links"],
           "stages": [
             {
               "engine": "morphe",
-              "bundles": ["crimera/piko"],
+              "bundles": ["SysAdminDoc/HushGram"],
               "continueOnError": true,
               "stripLibs": "arm64-v8a",
               "force": true,

@@ -192,7 +192,7 @@ const appsOut = matrix.apps.map((app) => {
       sha256: null,
       downloadUrl: expectedDownload,
       builtAt: null,
-      note: `Upload ${app.stockSource?.assetName || `${app.packageName}.apk`} to your "${matrix.stockReleaseTag || 'stock-apks'}" GitHub Release, then run Build APKs.`,
+      note: `CI auto-fetch via apkeep pending — or upload custom ${app.stockSource?.assetName || `${app.packageName}.apk`} to "${matrix.stockReleaseTag || 'stock-apks'}" to override.`,
     };
   });
 
