@@ -581,9 +581,9 @@
       "sideBySide": true,
       "name": "Duolingo",
       "category": "Productivity",
-      "description": "Ad-free language lessons with fewer interruptions and UI tweaks via Hxreborn (Morphe).",
+      "description": "Duolingo with Super/Max unlock & Unlimited RampUp timer (HaiGH-Space) or full 15-patch suite (Hxreborn). Note: server-side AI Video Call & XP boost timers are enforced by Duolingo servers.",
       "iconUrl": "https://play-lh.googleusercontent.com/pqFmHbv3xch90DSVOb5yPXiTSzhRUNeKwayFQog3ljIBfvDGyUBAJv7wX1ympc5mE__G6Mult5pd4siYXsp4Bg=s128-rw",
-      "recommendedVersion": "6.110.2",
+      "recommendedVersion": "6.107.4",
       "stockSource": {
         "type": "stock-release-tag",
         "assetName": "com.duolingo.apk",
@@ -593,11 +593,30 @@
       "apkPureUrl": "https://apkpure.com/duolingo-learn-languages-free/com.duolingo",
       "variants": [
         {
-          "id": "hxreborn",
-          "label": "Hxreborn (Morphe)",
+          "id": "haigh-max",
+          "label": "Super / Max + RampUp 1h",
           "patcher": "community",
           "enabled": true,
-          "features": ["Unlock Super Features", "Hide Ads"],
+          "features": ["Unlock Duolingo Super / Max", "Full Energy", "Unlimited RampUp Time"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["HaiGH-Space/morphe-patches"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "includePatches": ["Unlock Duolingo Super / Max", "Unlimited RampUp time"],
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        },
+        {
+          "id": "hxreborn",
+          "label": "Hxreborn (15 patches)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Unlock Super / Premium", "Unlimited RampUp (1h)", "AMOLED Dark Theme", "Skip Prompts & Tracking"],
           "stages": [
             {
               "engine": "morphe",
@@ -605,6 +624,7 @@
               "continueOnError": true,
               "stripLibs": "arm64-v8a",
               "force": true,
+              "includePatches": ["Unlimited RampUp time"],
               "excludePatches": [],
               "options": {}
             }

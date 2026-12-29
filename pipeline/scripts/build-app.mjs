@@ -2,6 +2,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanRepoSlug, computeSha256, downloadFile, resolveLatestRelease } from './github-utils.mjs';
+import { buildMorpheCustomIconDir, customizeApkBranding } from './customize-apk.mjs';
 import { isValidAndroidPackage, toSMediaPackageName } from './package-name.mjs';
 
 const SUPPORTED_EXTS = ['apk', 'apkm', 'apks', 'xapk'];
@@ -19,27 +20,50 @@ function parseArgs(argv) {
 }
 
 const opts = parseArgs(process.argv.slice(2));
-const appId = opts.app;
-const variantId = opts.variant;
+const configJsonPath = opts['config-json'] ? path.resolve(opts['config-json']) : null;
+const appIdArg = opts.app;
+const variantIdArg = opts.variant;
 const outDir = path.resolve(opts['out-dir'] || 'pipeline/out');
 const cacheDir = path.resolve(opts['cache-dir'] || 'pipeline/cache');
 
-if (!appId || !variantId) {
-  console.error('Usage: node pipeline/scripts/build-app.mjs --app <appId> --variant <variantId> --out-dir <dir>');
-  process.exit(1);
+let matrix;
+let app;
+let variant;
+if (configJsonPath) {
+  const customCfg = JSON.parse(fs.readFileSync(configJsonPath, 'utf8'));
+  matrix = {
+    repository: process.env.GITHUB_REPOSITORY || 'asadandshila/sMedia',
+    releaseTag: 'custom-builds',
+    stockReleaseTag: 'stock-apks',
+    sideBySide: { enabled: customCfg.sideBySide !== false, updatePermissions: true, updateProviders: true },
+  };
+  app = customCfg;
+  variant = (customCfg.variants && customCfg.variants[0]) || {
+    id: 'custom',
+    label: 'Custom Build',
+    patcher: 'universal',
+    features: customCfg.features || [],
+    stages: customCfg.stages || [],
+  };
+} else {
+  if (!appIdArg || !variantIdArg) {
+    console.error('Usage: node pipeline/scripts/build-app.mjs (--app <appId> --variant <variantId> | --config-json <file>) --out-dir <dir>');
+    process.exit(1);
+  }
+  matrix = JSON.parse(fs.readFileSync(path.resolve('pipeline/build-matrix.json'), 'utf8'));
+  app = matrix.apps.find((a) => a.id === appIdArg);
+  if (!app) {
+    console.error(`App not found in build-matrix.json: ${appIdArg}`);
+    process.exit(1);
+  }
+  variant = app.variants.find((v) => v.id === variantIdArg);
+  if (!variant) {
+    console.error(`Variant not found for ${appIdArg}: ${variantIdArg}`);
+    process.exit(1);
+  }
 }
-
-const matrix = JSON.parse(fs.readFileSync(path.resolve('pipeline/build-matrix.json'), 'utf8'));
-const app = matrix.apps.find((a) => a.id === appId);
-if (!app) {
-  console.error(`App not found in build-matrix.json: ${appId}`);
-  process.exit(1);
-}
-const variant = app.variants.find((v) => v.id === variantId);
-if (!variant) {
-  console.error(`Variant not found for ${appId}: ${variantId}`);
-  process.exit(1);
-}
+const appId = app.id || appIdArg || 'custom';
+const variantId = variant.id || variantIdArg || 'custom';
 
 fs.mkdirSync(outDir, { recursive: true });
 fs.mkdirSync(cacheDir, { recursive: true });
@@ -886,12 +910,35 @@ async function main() {
     for (const p of stage.excludePatches || []) args.push('-d', p);
     for (const [k, v] of Object.entries(stage.options || {})) args.push(`-O${k}=${v}`);
 
+    const customAppName = String(opts['custom-name'] || variant.customAppName || app.customAppName || '').trim();
+    const customIconSrc = String(opts['custom-icon'] || variant.customIconUrl || app.customIconUrl || '').trim();
+
+    // Native bundle branding option when supported by the bundle (YouTube/YTM/Reddit/HushFeed/etc.)
+    if (isFinal && (customAppName || customIconSrc) && stage.engine === 'morphe') {
+      const stageLower = stageBundles.map((s) => String(s).toLowerCase());
+      if (stageLower.some((s) => s.includes('morpheapp/morphe-patches')) && (app.packageName === 'com.google.android.youtube' || app.packageName === 'com.google.android.apps.youtube.music')) {
+        const iconPackDir = customIconSrc ? await buildMorpheCustomIconDir(customIconSrc, tempRoot) : null;
+        if (customAppName || iconPackDir) {
+          args.push('-e', 'Custom branding');
+          if (customAppName) args.push(`-OcustomName=${customAppName}`);
+          if (iconPackDir) {
+            args.push(`-OcustomIcon=${iconPackDir}`, '-OappIcon=custom');
+          }
+        }
+      }
+    }
+
     // Apply side-by-side package rename on the final stage
     if (isFinal && sideBySideEnabled && targetPackageName !== app.packageName) {
       if (customClonePatch) {
         args.push('-e', customClonePatch, `-OpackageName=${targetPackageName}`);
         for (const [k, v] of Object.entries(stage.cloneOptions || {})) {
           args.push(`-O${k}=${v}`);
+        }
+        if (customAppName && (customClonePatch === 'NewX: Clone' || customClonePatch === 'Clone')) {
+          args.push(`-OappName=${customAppName}`);
+        } else if (customAppName && customClonePatch.startsWith('Clone install under')) {
+          args.push(`-OcloneAppName=${customAppName}`);
         }
       } else if (stage.engine === 'morphe') {
         args.push(
@@ -923,6 +970,34 @@ async function main() {
 
   if (!fs.existsSync(currentInput)) {
     throw new Error(`Patcher finished without producing ${currentInput}`);
+  }
+
+  // Universal post-patch branding (works on ALL 2,569+ apps — even bundles without branding patches!)
+  const wantCustomName = String(opts['custom-name'] || variant.customAppName || app.customAppName || '').trim();
+  const wantCustomIcon = String(opts['custom-icon'] || variant.customIconUrl || app.customIconUrl || '').trim();
+  if (wantCustomName || wantCustomIcon) {
+    try {
+      const editor = await ensureApkEditor();
+      const brandedOut = path.join(tempRoot, 'branded-final.apk');
+      const brandRes = await customizeApkBranding({
+        inputApk: currentInput,
+        outputApk: brandedOut,
+        apkEditorJar: editor.jarPath,
+        customAppName: wantCustomName,
+        customIconSource: wantCustomIcon,
+        keystorePath,
+        keystorePass,
+        keyAlias,
+        keyPass,
+        workDir: path.join(tempRoot, 'brand'),
+      });
+      if (brandRes.modified && fs.existsSync(brandedOut)) {
+        fs.copyFileSync(brandedOut, currentInput);
+        usedVersions.push('smedia-branding:1');
+      }
+    } catch (err) {
+      console.warn(`Universal branding step warning: ${err instanceof Error ? err.message : err}`);
+    }
   }
 
   const stat = fs.statSync(currentInput);

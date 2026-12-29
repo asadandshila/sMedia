@@ -434,7 +434,7 @@ private fun SMediaStandaloneApp(
                     onCheckUpdates = {
                         refreshFeed(true)
                         val latest = feed?.clients?.version
-                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.5.0", latest)) {
+                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.6.0", latest)) {
                             "Update available: sMedia v$latest"
                         } else {
                             "Checking latest sMedia release..."
@@ -774,11 +774,22 @@ private fun AppsScreen(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { onOpenUrl(app.apkMirrorUrl) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                    OutlinedButton(onClick = { onOpenUrl(app.apkMirrorUrl) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
                                         Text("APKMirror", fontSize = 11.sp)
                                     }
-                                    OutlinedButton(onClick = { onOpenUrl(app.apkPureUrl) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                    OutlinedButton(onClick = { onOpenUrl(app.apkPureUrl) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
                                         Text("APKPure", fontSize = 11.sp)
+                                    }
+                                    Button(
+                                        onClick = {
+                                            val qName = Uri.encode(app.name)
+                                            val qCat = Uri.encode(app.category)
+                                            val qBundles = Uri.encode(app.topBundleRepos.joinToString(","))
+                                            onOpenUrl("https://smedia-b1a24b0e.reverhost.com/?tab=merger&pkg=${Uri.encode(app.packageName)}&name=$qName&category=$qCat&bundles=$qBundles")
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Customize", fontSize = 11.sp)
                                     }
                                 }
                             }
@@ -880,6 +891,18 @@ private fun AppsScreen(
                                             if (installedVer != null) {
                                                 OutlinedButton(onClick = { onOpenInstalledApp(targetPkgToOpen) }) {
                                                     Text("Open", fontSize = 12.sp)
+                                                }
+                                            }
+                                            if (app.category != "Companions") {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        val qName = Uri.encode(app.name)
+                                                        val qCat = Uri.encode(app.category)
+                                                        onOpenUrl("https://smedia-b1a24b0e.reverhost.com/?tab=merger&pkg=${Uri.encode(app.packageName)}&name=$qName&category=$qCat")
+                                                    },
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                                ) {
+                                                    Text("Customize", fontSize = 11.sp)
                                                 }
                                             }
                                         }
@@ -1032,7 +1055,7 @@ private fun SettingsScreen(
     var repo by remember { mutableStateOf(SMediaRepository.getGithubRepo(context)) }
     var manifestUrl by remember { mutableStateOf(SMediaRepository.getManifestUrl(context)) }
     var token by remember { mutableStateOf(SMediaRepository.getGithubToken(context)) }
-    val currentVer = "2.5.0"
+    val currentVer = "2.6.0"
     val latestClient = feed?.clients
     val updateAvailable = latestClient != null && SMediaRepository.isNewerVersion(currentVer, latestClient.version)
 

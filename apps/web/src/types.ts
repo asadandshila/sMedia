@@ -207,7 +207,46 @@ export interface MergerPrefill {
   appName?: string;
   packageName?: string;
   category?: string;
+  iconUrl?: string | null;
+  recommendedVersion?: string | null;
+  patchedPackageName?: string | null;
+  sideBySide?: boolean;
+  features?: string[];
   bundles?: string[];
+  includePatches?: string[];
+  excludePatches?: string[];
+  options?: Record<string, string>;
+}
+
+export interface CustomBuildPayload {
+  id: string;
+  packageName: string;
+  patchedPackageName: string;
+  sideBySide: boolean;
+  name: string;
+  customAppName?: string;
+  customIconUrl?: string;
+  category: string;
+  recommendedVersion: string;
+  stripLibs?: string;
+  force: boolean;
+  exclusive: boolean;
+  bundles: string[];
+  includePatches: string[];
+  excludePatches: string[];
+  options: Record<string, string>;
+}
+
+export interface CustomBuildResult {
+  ok: boolean;
+  outputPath?: string;
+  packageName?: string;
+  versionName?: string;
+  appLabel?: string;
+  fileSize?: number;
+  abis?: string[];
+  signatureVerified?: boolean;
+  error?: string;
 }
 
 declare global {
@@ -290,6 +329,9 @@ declare global {
       adbInstall: (payload: { serial: string; filePath: string }) => Promise<{ ok: boolean; output: string }>;
       adbInstallBundle: (payload: { serial: string; filePath: string }) => Promise<{ ok: boolean; output: string }>;
       openDownloadsDir: () => Promise<void>;
+      pickImageFile: () => Promise<{ filePath: string; dataUrl: string } | null>;
+      buildCustomApk: (payload: CustomBuildPayload) => Promise<CustomBuildResult>;
+      onBuildLog: (cb: (line: string) => void) => () => void;
       saveJson: (fileName: string, content: string) => Promise<boolean>;
       revealFile: (filePath: string) => Promise<void>;
       openExternal: (url: string) => Promise<void>;

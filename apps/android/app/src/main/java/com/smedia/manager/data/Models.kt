@@ -38,6 +38,7 @@ data class StoreApp(
     val isFeatured: Boolean = false,
     val isCatalogOnly: Boolean = false,
     val topBundles: List<String> = emptyList(),
+    val topBundleRepos: List<String> = emptyList(),
     val installs: Long = 0L,
 ) {
     val isInstalled: Boolean get() = !installedVersion.isNullOrBlank()

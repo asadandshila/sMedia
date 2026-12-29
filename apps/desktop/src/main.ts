@@ -877,6 +877,187 @@ if (!singleLock) {
 
     ipcMain.handle('shell:openDownloads', () => shell.openPath(downloadsDir));
 
+    ipcMain.handle('dialog:pickImage', async () => {
+      if (!mainWindow) return null;
+      const res = await dialog.showOpenDialog(mainWindow, {
+        title: 'Choose Custom App Logo (PNG / JPG / WebP)',
+        properties: ['openFile'],
+        filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+      });
+      if (res.canceled || !res.filePaths[0]) return null;
+      const filePath = res.filePaths[0];
+      const ext = path.extname(filePath).toLowerCase().replace('.', '') || 'png';
+      const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+      const b64 = fs.readFileSync(filePath).toString('base64');
+      return { filePath, dataUrl: `data:${mime};base64,${b64}` };
+    });
+
+    ipcMain.handle(
+      'build:customApk',
+      async (
+        ev,
+        payload: {
+          id: string;
+          packageName: string;
+          patchedPackageName: string;
+          sideBySide: boolean;
+          name: string;
+          customAppName?: string;
+          customIconUrl?: string;
+          category: string;
+          recommendedVersion: string;
+          stripLibs?: string;
+          force: boolean;
+          exclusive: boolean;
+          bundles: string[];
+          includePatches: string[];
+          excludePatches: string[];
+          options: Record<string, string>;
+        }
+      ) => {
+        const sendLog = (line: string) => {
+          ev.sender.send('build:log', line);
+        };
+        const java = findJava();
+        if (!java) {
+          return { ok: false, error: 'Java 17/21+ is required to build APKs locally. Install OpenJDK or Android Studio.' };
+        }
+        const scriptPath = app.isPackaged
+          ? path.join(process.resourcesPath, 'pipeline', 'build-app.mjs')
+          : path.resolve(__dirname, '../../../pipeline/scripts/build-app.mjs');
+        if (!fs.existsSync(scriptPath)) {
+          return { ok: false, error: `Local pipeline script not found: ${scriptPath}` };
+        }
+
+        const customOutDir = path.join(downloadsDir, 'custom-builds');
+        const customCacheDir = path.join(downloadsDir, 'pipeline-cache');
+        fs.mkdirSync(customOutDir, { recursive: true });
+        fs.mkdirSync(customCacheDir, { recursive: true });
+
+        let resolvedIcon = payload.customIconUrl || '';
+        if (resolvedIcon === './logo.png') {
+          resolvedIcon = app.isPackaged
+            ? path.join(process.resourcesPath, 'icon.png')
+            : path.resolve(__dirname, '../build/icon.png');
+        }
+
+        const cfgPath = path.join(os.tmpdir(), `smedia-custom-${Date.now()}.json`);
+        const cfg = {
+          id: payload.id || 'custom',
+          packageName: payload.packageName,
+          patchedPackageName: payload.patchedPackageName,
+          sideBySide: payload.sideBySide,
+          name: payload.name,
+          customAppName: payload.customAppName || undefined,
+          customIconUrl: resolvedIcon || undefined,
+          category: payload.category || 'Custom',
+          recommendedVersion: payload.recommendedVersion || 'latest',
+          stockSource: {
+            type: 'stock-release-tag',
+            assetName: `${payload.packageName}.apk`,
+            autoFetch: true,
+          },
+          variants: [
+            {
+              id: 'custom',
+              label: payload.customAppName || 'Custom Build',
+              patcher: 'universal',
+              sideBySide: payload.sideBySide,
+              customAppName: payload.customAppName || undefined,
+              customIconUrl: resolvedIcon || undefined,
+              stages: [
+                {
+                  engine: 'morphe',
+                  bundles: payload.bundles,
+                  continueOnError: true,
+                  stripLibs: payload.stripLibs || undefined,
+                  force: Boolean(payload.force),
+                  exclusive: Boolean(payload.exclusive),
+                  includePatches: payload.includePatches || [],
+                  excludePatches: payload.excludePatches || [],
+                  options: payload.options || {},
+                },
+              ],
+            },
+          ],
+        };
+        fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+
+        const javaHome =
+          process.env.JAVA_HOME ||
+          (java.toLowerCase().endsWith('\\bin\\java.exe') ? path.dirname(path.dirname(java)) : '');
+        const androidHome =
+          process.env.ANDROID_HOME ||
+          process.env.ANDROID_SDK_ROOT ||
+          (fs.existsSync('D:\\AppData\\Android\\SDK') ? 'D:\\AppData\\Android\\SDK' : '');
+
+        sendLog(`Using Node runtime (embedded) + Java: ${java}`);
+        if (androidHome) sendLog(`Using Android SDK: ${androidHome}`);
+
+        try {
+          await new Promise<void>((resolve, reject) => {
+            const child = spawn(
+              process.execPath,
+              [scriptPath, '--config-json', cfgPath, '--out-dir', customOutDir, '--cache-dir', customCacheDir],
+              {
+                env: {
+                  ...process.env,
+                  ELECTRON_RUN_AS_NODE: '1',
+                  ...(javaHome ? { JAVA_HOME: javaHome } : {}),
+                  ...(androidHome ? { ANDROID_HOME: androidHome } : {}),
+                },
+                shell: false,
+              }
+            );
+            child.stdout.on('data', (d) => {
+              for (const line of String(d).split(/\r?\n/)) if (line.trim()) sendLog(line);
+            });
+            child.stderr.on('data', (d) => {
+              for (const line of String(d).split(/\r?\n/)) if (line.trim()) sendLog(line);
+            });
+            child.on('error', reject);
+            child.on('close', (code) => {
+              if (code === 0) resolve();
+              else reject(new Error(`Custom build exited with code ${code}`));
+            });
+          });
+
+          const metaFile = path.join(customOutDir, `${cfg.id}-custom.meta.json`);
+          if (fs.existsSync(metaFile)) {
+            const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8')) as {
+              status?: string;
+              fileName?: string;
+              patchedPackageName?: string;
+              version?: string;
+              appLabel?: string;
+              fileSize?: number;
+              abis?: string[];
+              signatureVerified?: boolean;
+              note?: string;
+            };
+            if (meta.status === 'ready' && meta.fileName) {
+              return {
+                ok: true,
+                outputPath: path.join(customOutDir, meta.fileName),
+                packageName: meta.patchedPackageName || payload.patchedPackageName,
+                versionName: meta.version || payload.recommendedVersion,
+                appLabel: meta.appLabel || payload.customAppName || payload.name,
+                fileSize: meta.fileSize || 0,
+                abis: meta.abis || [],
+                signatureVerified: Boolean(meta.signatureVerified),
+              };
+            }
+            return { ok: false, error: meta.note || 'Build did not produce an APK.' };
+          }
+          return { ok: false, error: 'Build completed without metadata output.' };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : String(err) };
+        } finally {
+          try { fs.unlinkSync(cfgPath); } catch { /* ignore */ }
+        }
+      }
+    );
+
     ipcMain.handle('dialog:saveJson', async (_ev, payload: { fileName: string; content: string }) => {
       if (!mainWindow) return false;
       const result = await dialog.showSaveDialog(mainWindow, {

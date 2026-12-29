@@ -1,0 +1,198 @@
+name: Custom App Build (Any App)
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_name:
+        description: 'Android package name (e.g. com.instagram.android)'
+        type: string
+        required: true
+      app_name:
+        description: 'Display name (e.g. Instagram)'
+        type: string
+        required: true
+      custom_app_name:
+        description: 'Custom Android launcher label (optional, e.g. My Insta)'
+        type: string
+        default: ''
+      custom_icon_url:
+        description: 'Custom icon PNG/JPG/WebP URL (optional)'
+        type: string
+        default: ''
+      patched_package_name:
+        description: 'Side-by-side package name (e.g. smedia.instagram.com)'
+        type: string
+        default: ''
+      side_by_side:
+        description: 'Install alongside original app'
+        type: boolean
+        default: true
+      bundles:
+        description: 'Comma-separated patch bundle repos (e.g. SysAdminDoc/HushGram)'
+        type: string
+        required: true
+      target_version:
+        description: 'Target stock APK version (or latest)'
+        type: string
+        default: 'latest'
+      strip_libs:
+        description: 'ABI to keep (arm64-v8a or blank for universal)'
+        type: string
+        default: 'arm64-v8a'
+      force:
+        description: 'Force patch compatibility (--force)'
+        type: boolean
+        default: true
+      exclusive:
+        description: 'Only apply include_patches_json (--exclusive)'
+        type: boolean
+        default: false
+      include_patches_json:
+        description: 'JSON array of patch names to enable'
+        type: string
+        default: '[]'
+      exclude_patches_json:
+        description: 'JSON array of patch names to exclude'
+        type: string
+        default: '[]'
+      options_json:
+        description: 'JSON object of patch options'
+        type: string
+        default: '{}'
+
+permissions:
+  contents: write
+
+jobs:
+  build-custom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Python + Pillow (for custom app icons)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow
+
+      - name: Restore cached patcher CLI & tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            pipeline/cache/engines
+            pipeline/cache/tools
+            pipeline/cache/bundles
+          key: smedia-custom-cache-${{ runner.os }}-${{ hashFiles('pipeline/scripts/build-app.mjs') }}
+          restore-keys: smedia-custom-cache-${{ runner.os }}-
+
+      - name: Decode signing keystore (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/smedia-signing.jks"
+            echo "SMEDIA_KEYSTORE_PATH=${{ runner.temp }}/smedia-signing.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build custom recipe config
+        env:
+          PKG: ${{ inputs.package_name }}
+          APP_NAME: ${{ inputs.app_name }}
+          CUSTOM_NAME: ${{ inputs.custom_app_name }}
+          CUSTOM_ICON: ${{ inputs.custom_icon_url }}
+          PATCHED_PKG: ${{ inputs.patched_package_name }}
+          SBS: ${{ inputs.side_by_side }}
+          BUNDLES: ${{ inputs.bundles }}
+          TARGET_VER: ${{ inputs.target_version }}
+          STRIP_LIBS: ${{ inputs.strip_libs }}
+          FORCE: ${{ inputs.force }}
+          EXCLUSIVE: ${{ inputs.exclusive }}
+          INC_JSON: ${{ inputs.include_patches_json }}
+          EXC_JSON: ${{ inputs.exclude_patches_json }}
+          OPT_JSON: ${{ inputs.options_json }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const slug = process.env.APP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
+            const bundles = process.env.BUNDLES.split(',').map(s => s.trim()).filter(Boolean);
+            const includePatches = JSON.parse(process.env.INC_JSON || '[]');
+            const excludePatches = JSON.parse(process.env.EXC_JSON || '[]');
+            const options = JSON.parse(process.env.OPT_JSON || '{}');
+            const cfg = {
+              id: slug,
+              packageName: process.env.PKG.trim(),
+              patchedPackageName: (process.env.PATCHED_PKG || ('smedia.' + slug.replace(/-/g, '') + '.com')).trim(),
+              sideBySide: process.env.SBS === 'true',
+              name: process.env.APP_NAME.trim(),
+              customAppName: process.env.CUSTOM_NAME.trim() || undefined,
+              customIconUrl: process.env.CUSTOM_ICON.trim() || undefined,
+              category: 'Custom',
+              recommendedVersion: (process.env.TARGET_VER || 'latest').trim(),
+              stockSource: { type: 'stock-release-tag', assetName: process.env.PKG.trim() + '.apk', autoFetch: true },
+              variants: [{
+                id: 'custom',
+                label: 'Custom Build',
+                patcher: 'universal',
+                sideBySide: process.env.SBS === 'true',
+                customAppName: process.env.CUSTOM_NAME.trim() || undefined,
+                customIconUrl: process.env.CUSTOM_ICON.trim() || undefined,
+                stages: [{
+                  engine: 'morphe',
+                  bundles,
+                  continueOnError: true,
+                  stripLibs: (process.env.STRIP_LIBS || '').trim() || undefined,
+                  force: process.env.FORCE === 'true',
+                  exclusive: process.env.EXCLUSIVE === 'true',
+                  includePatches,
+                  excludePatches,
+                  options,
+                }]
+              }]
+            };
+            fs.writeFileSync('/tmp/custom-app.json', JSON.stringify(cfg, null, 2));
+            console.log('Custom recipe:\n' + JSON.stringify(cfg, null, 2));
+          "
+
+      - name: Build customized APK
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SMEDIA_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          SMEDIA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SMEDIA_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          node pipeline/scripts/build-app.mjs \
+            --config-json /tmp/custom-app.json \
+            --out-dir pipeline/out
+
+      - name: Publish custom APK to GitHub Release (custom-builds)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: custom-builds
+          name: sMedia Custom Builds
+          body: |
+            Custom APK builds generated on demand via **sMedia App Customizer**.
+            Latest build: **${{ inputs.app_name }}** (`${{ inputs.package_name }}`)
+          files: pipeline/out/*.apk
+          prerelease: true
+
+      - name: Write direct download link to Job Summary
+        run: |
+          for f in pipeline/out/*.apk; do
+            name=$(basename "$f")
+            echo "### Download Ready: $name" >> "$GITHUB_STEP_SUMMARY"
+            echo "https://github.com/${{ github.repository }}/releases/download/custom-builds/${name}" >> "$GITHUB_STEP_SUMMARY"
+          done

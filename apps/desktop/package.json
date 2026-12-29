@@ -1,6 +1,6 @@
 {
   "name": "@smedia/desktop",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "description": "sMedia Desktop — Standalone Windows APK/Bundle Store, Patch Pipeline & Auto-Updater",
   "author": "sMedia",
@@ -35,6 +35,10 @@
       {
         "from": "../web/dist",
         "to": "web"
+      },
+      {
+        "from": "../../pipeline/scripts",
+        "to": "pipeline"
       },
       {
         "from": "build/icon.png",

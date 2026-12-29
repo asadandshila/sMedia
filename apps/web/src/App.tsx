@@ -222,6 +222,30 @@ export function App() {
     checkForUpdates(true);
   }, [config, loadFeed, loadCatalog, refreshAdb, checkForUpdates]);
 
+  // Support deep-link URL prefill from Android/shared links (?tab=merger&pkg=...&name=...&bundles=...)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') === 'merger' || params.get('pkg')) {
+        const pkg = params.get('pkg') || undefined;
+        const name = params.get('name') || undefined;
+        const cat = params.get('category') || undefined;
+        const icon = params.get('icon') || undefined;
+        const bundlesParam = params.get('bundles');
+        setMergerPrefill({
+          packageName: pkg,
+          appName: name,
+          category: cat,
+          iconUrl: icon,
+          bundles: bundlesParam ? bundlesParam.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
+        });
+        setTab('merger');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     if (!window.smediaDesktop?.onUpdateProgress) return;
     return window.smediaDesktop.onUpdateProgress((ev) => setUpdateProgress(ev.percent));
@@ -405,7 +429,12 @@ export function App() {
             <UpdatesView manifest={manifest} config={config} onNotify={notify} />
           )}
           {tab === 'merger' && (
-            <UniversalMergerView prefill={mergerPrefill} config={config} onNotify={notify} />
+            <UniversalMergerView
+              prefill={mergerPrefill}
+              config={config}
+              adbDevices={adbDevices}
+              onNotify={notify}
+            />
           )}
           {tab === 'settings' && (
             <SettingsView

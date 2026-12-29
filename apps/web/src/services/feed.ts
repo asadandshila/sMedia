@@ -54,7 +54,7 @@ export function compareSemver(a: string, b: string): number {
   return 0;
 }
 
-export const WEB_APP_VERSION = '2.5.0';
+export const WEB_APP_VERSION = '2.6.0';
 
 export function savePipelineConfig(cfg: PipelineConfig): void {
   localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
@@ -287,6 +287,68 @@ export async function fetchWorkflowRuns(config: PipelineConfig): Promise<Workflo
   if (!res.ok) throw new Error(`GitHub Actions API returned ${res.status}`);
   const data = (await res.json()) as { workflow_runs?: WorkflowRun[] };
   return data.workflow_runs || [];
+}
+
+export async function triggerCustomBuildWorkflow(
+  config: PipelineConfig,
+  inputs: {
+    package_name: string;
+    app_name: string;
+    custom_app_name?: string;
+    custom_icon_url?: string;
+    patched_package_name?: string;
+    side_by_side: boolean;
+    bundles: string[];
+    target_version?: string;
+    strip_libs?: string;
+    force?: boolean;
+    exclusive?: boolean;
+    include_patches?: string[];
+    exclude_patches?: string[];
+    options?: Record<string, string>;
+  }
+): Promise<void> {
+  const cleanRepo = config.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+  if (!cleanRepo || !config.githubToken.trim()) {
+    throw new Error('Add a GitHub PAT in Pipeline & Settings (or use Local Build inside sMedia Desktop with zero token).');
+  }
+  const res = await fetch(
+    `https://api.github.com/repos/${cleanRepo}/actions/workflows/custom-build.yml/dispatches`,
+    {
+      method: 'POST',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${config.githubToken.trim()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        ref: 'main',
+        inputs: {
+          package_name: inputs.package_name,
+          app_name: inputs.app_name,
+          custom_app_name: inputs.custom_app_name || '',
+          custom_icon_url:
+            inputs.custom_icon_url && /^https?:\/\//i.test(inputs.custom_icon_url)
+              ? inputs.custom_icon_url
+              : '',
+          patched_package_name: inputs.patched_package_name || '',
+          side_by_side: Boolean(inputs.side_by_side),
+          bundles: inputs.bundles.join(','),
+          target_version: inputs.target_version || 'latest',
+          strip_libs: inputs.strip_libs || '',
+          force: Boolean(inputs.force ?? true),
+          exclusive: Boolean(inputs.exclusive ?? false),
+          include_patches_json: JSON.stringify(inputs.include_patches || []),
+          exclude_patches_json: JSON.stringify(inputs.exclude_patches || []),
+          options_json: JSON.stringify(inputs.options || {}),
+        },
+      }),
+    }
+  );
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Custom build dispatch failed (${res.status}): ${txt.slice(0, 160)}`);
+  }
 }
 
 export async function triggerBuildWorkflow(

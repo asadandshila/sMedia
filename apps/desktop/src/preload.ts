@@ -88,6 +88,15 @@ contextBridge.exposeInMainWorld('smediaDesktop', {
   adbInstallBundle: (payload: { serial: string; filePath: string }) =>
     ipcRenderer.invoke('adb:installBundle', payload) as Promise<{ ok: boolean; output: string }>,
   openDownloadsDir: () => ipcRenderer.invoke('shell:openDownloads') as Promise<void>,
+  pickImageFile: () =>
+    ipcRenderer.invoke('dialog:pickImage') as Promise<{ filePath: string; dataUrl: string } | null>,
+  buildCustomApk: (payload: unknown) =>
+    ipcRenderer.invoke('build:customApk', payload),
+  onBuildLog: (cb: (line: string) => void) => {
+    const listener = (_e: unknown, line: string) => cb(line);
+    ipcRenderer.on('build:log', listener);
+    return () => ipcRenderer.removeListener('build:log', listener);
+  },
   saveJson: (fileName: string, content: string) =>
     ipcRenderer.invoke('dialog:saveJson', { fileName, content }) as Promise<boolean>,
   revealFile: (filePath: string) =>

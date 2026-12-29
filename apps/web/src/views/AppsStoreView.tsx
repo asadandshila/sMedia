@@ -746,12 +746,17 @@ export function AppsStoreView({
                             appName: app.name,
                             packageName: app.packageName,
                             category: app.category,
+                            iconUrl: app.iconUrl || item.catalogMeta?.i || null,
+                            recommendedVersion: variant.version || app.recommendedVersion || 'latest',
+                            patchedPackageName: app.patchedPackageName || null,
+                            sideBySide: app.sideBySide !== false,
+                            features: variant.features,
                             bundles: variant.bundles.map((b) => b.split('@')[0]),
                           })
                         }
                         className="smedia-btn-secondary px-3 py-1.5 text-xs ml-auto flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Combine className="w-3.5 h-3.5" /> Customize merge
+                        <Combine className="w-3.5 h-3.5" /> Customize &amp; build
                       </button>
                     )}
                   </div>
@@ -868,12 +873,19 @@ export function AppsStoreView({
                         appName: c.n,
                         packageName: c.p,
                         category: c.c,
-                        bundles: c.b.slice(0, 4).map((b) => b.r),
+                        iconUrl: c.i || null,
+                        recommendedVersion: c.v || 'latest',
+                        patchedPackageName: c.sp || null,
+                        sideBySide: true,
+                        bundles: c.b
+                          .filter((b) => b.r.toLowerCase() !== 'revanced/revanced-patches')
+                          .slice(0, 3)
+                          .map((b) => b.r),
                       })
                     }
                     className="smedia-btn-primary px-3 py-1.5 text-xs ml-auto flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Combine className="w-3.5 h-3.5" /> Add to Pipeline
+                    <Combine className="w-3.5 h-3.5" /> Customize &amp; Build
                   </button>
                 </div>
               </div>
@@ -1017,7 +1029,14 @@ export function AppsStoreView({
                     appName: target.n,
                     packageName: target.p,
                     category: target.c,
-                    bundles: target.b.slice(0, 5).map((b) => b.r),
+                    iconUrl: target.i || null,
+                    recommendedVersion: target.v || 'latest',
+                    patchedPackageName: target.sp || null,
+                    sideBySide: true,
+                    bundles: target.b
+                      .filter((b) => b.r.toLowerCase() !== 'revanced/revanced-patches')
+                      .slice(0, 3)
+                      .map((b) => b.r),
                   });
                 }}
                 className="smedia-btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-2 cursor-pointer"

@@ -251,7 +251,7 @@ object SMediaRepository {
         }
         val clientsObj = root.optJSONObject("clients")?.let { c ->
             ClientReleaseInfo(
-                version = c.optString("version", "2.5.0").removePrefix("v"),
+                version = c.optString("version", "2.6.0").removePrefix("v"),
                 androidApkUrl = c.optString("androidApkUrl").takeIf { it.isNotBlank() && it != "null" },
                 releaseUrl = c.optString("releaseUrl").takeIf { it.isNotBlank() && it != "null" },
             )
@@ -427,11 +427,14 @@ object SMediaRepository {
                     val feat = a.optInt("f", 0) == 1
                     val ins = a.optLong("ins", 0L)
                     val topBundles = mutableListOf<String>()
+                    val topBundleRepos = mutableListOf<String>()
                     a.optJSONArray("b")?.let { ba ->
                         for (j in 0 until minOf(ba.length(), 4)) {
                             val bo = ba.optJSONObject(j) ?: continue
-                            val bn = bo.optString("n").ifBlank { bo.optString("r") }
+                            val br = bo.optString("r")
+                            val bn = bo.optString("n").ifBlank { br }
                             if (bn.isNotBlank()) topBundles.add(bn)
+                            if (br.isNotBlank() && !br.equals("ReVanced/revanced-patches", true)) topBundleRepos.add(br)
                         }
                     }
                     apps.add(
@@ -453,6 +456,7 @@ object SMediaRepository {
                             isFeatured = feat,
                             isCatalogOnly = true,
                             topBundles = topBundles,
+                            topBundleRepos = topBundleRepos,
                             installs = ins,
                         )
                     )
