@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T16:35:07.487Z",
+  "generatedAt": "2026-12-29T16:53:20.054Z",
   "repository": "asadandshila/sMedia",
   "releaseTag": "builds-latest",
   "stockReleaseTag": "stock-apks",
@@ -16,14 +16,20 @@
     "updatePermissions": true,
     "updateProviders": true
   },
+  "signing": {
+    "scheme": "v2+v3",
+    "persistentKey": true,
+    "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4"
+  },
+  "customBuilds": [],
   "clients": {
-    "version": "2.6.0",
+    "version": "2.7.0",
     "releaseTag": "clients-latest",
     "releaseUrl": "https://github.com/asadandshila/sMedia/releases/tag/clients-latest",
     "windowsInstallerUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia-Setup.exe",
     "windowsPortableUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia.exe",
     "androidApkUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia.apk",
-    "updatedAt": "2026-12-29T16:35:07.488Z"
+    "updatedAt": "2026-12-29T16:53:20.054Z"
   },
   "categories": [
     "Video",
@@ -97,6 +103,9 @@
           "minSdk": null,
           "targetSdk": null,
           "signatureVerified": false,
+          "v2Signed": false,
+          "v3Signed": false,
+          "signerSha256": null,
           "bundles": [
             "MorpheApp/morphe-microg"
           ],
@@ -106,7 +115,7 @@
           "sourceFormat": "apk",
           "mergedWithApkEditor": false,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk",
-          "builtAt": "2026-12-29T16:33:02.965Z",
+          "builtAt": "2026-12-29T16:49:03.913Z",
           "note": null
         }
       ]
@@ -145,6 +154,9 @@
           "minSdk": null,
           "targetSdk": null,
           "signatureVerified": false,
+          "v2Signed": false,
+          "v3Signed": false,
+          "signerSha256": null,
           "bundles": [
             "ReVanced/GmsCore"
           ],
@@ -154,7 +166,7 @@
           "sourceFormat": "apk",
           "mergedWithApkEditor": false,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk",
-          "builtAt": "2026-12-29T16:32:57.209Z",
+          "builtAt": "2026-12-29T16:49:05.628Z",
           "note": null
         }
       ]
@@ -209,16 +221,19 @@
           "minSdk": 28,
           "targetSdk": 36,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-youtube-morphe-21.23.492.apk",
           "fileSize": 114182980,
-          "sha256": "c986a826d5e5b5611da5fda4459155bd14bd337bcb35d64194fa4084018b3fa6",
+          "sha256": "756d9e1e0e8146c0cb66fc9b0400568ad3bc77d19ab33e49713798e184c6f83f",
           "sourceFormat": "apk",
           "mergedWithApkEditor": false,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-youtube-morphe-21.23.492.apk",
-          "builtAt": "2026-12-29T16:33:31.185Z",
+          "builtAt": "2026-12-29T16:49:29.970Z",
           "note": null
         }
       ]
@@ -273,16 +288,19 @@
           "minSdk": 26,
           "targetSdk": 36,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-youtube-music-morphe-9.35.54.apk",
           "fileSize": 78975954,
-          "sha256": "180645e0668c8b9e68e3df2acacc27613b42fa2aeb46c91c5dafc1d706156fd7",
+          "sha256": "9e5396bef9b950e79b3e2a433ee6995ed69b44f5403f9a2703ec0387df5725c3",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-youtube-music-morphe-9.35.54.apk",
-          "builtAt": "2026-12-29T16:33:35.916Z",
+          "builtAt": "2026-12-29T16:49:26.547Z",
           "note": null
         }
       ]
@@ -336,16 +354,19 @@
           "minSdk": 29,
           "targetSdk": 36,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-reddit-morphe-2026.24.0.apk",
           "fileSize": 96122071,
-          "sha256": "6ebedba58e2690cf2d3ccfdb68e839493f393f3530e29e17b9f6c84e74e75b6d",
+          "sha256": "6a057770feb1ea2d4f454e8c316e38377c166674bc21550a20b48d3b61de8322",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-reddit-morphe-2026.24.0.apk",
-          "builtAt": "2026-12-29T16:34:32.074Z",
+          "builtAt": "2026-12-29T16:50:55.335Z",
           "note": null
         }
       ]
@@ -406,16 +427,19 @@
           "minSdk": 29,
           "targetSdk": 36,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "crimera/piko@v3.13.0"
           ],
           "fileName": "sMedia-twitter-piko-12.53.0-prod.01.apk",
           "fileSize": 140315161,
-          "sha256": "26816590452ba354e3e9d35b04822a6edcae58a70078543af52639e981bba4c1",
+          "sha256": "216545d7530dd8c45117cf34dbad3896077ac34d3c95268d926896c3124ab293",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-twitter-piko-12.53.0-prod.01.apk",
-          "builtAt": "2026-12-29T16:33:37.550Z",
+          "builtAt": "2026-12-29T16:49:50.359Z",
           "note": null
         }
       ]
@@ -469,17 +493,20 @@
           "minSdk": 28,
           "targetSdk": 37,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "SysAdminDoc/HushGram@v0.0.27",
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-instagram-hushgram-460.0.0.45.74.apk",
           "fileSize": 217037636,
-          "sha256": "4a9b8721a204e0dcd1120b6c60e1d1eb43a13abc826d0df6eaedffdda0337e3f",
+          "sha256": "240da3050430a7885c834d2b1f3fb1e73b37a97bcc536fc1e624d6b6ea8d37ba",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-instagram-hushgram-460.0.0.45.74.apk",
-          "builtAt": "2026-12-29T16:34:16.606Z",
+          "builtAt": "2026-12-29T16:50:15.099Z",
           "note": null
         }
       ]
@@ -537,16 +564,19 @@
           "minSdk": 28,
           "targetSdk": 37,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "SysAdminDoc/HushFacebook@v0.29.0"
           ],
           "fileName": "sMedia-facebook-hushfacebook-591.1.0.61.56.apk",
           "fileSize": 99162961,
-          "sha256": "ff33e0ed26dd408f8446107189b25cce1689effb203f486334e9c876639dc702",
+          "sha256": "2caf593834f03160baae98152bc02331154285f8b7a7d58dd25e699e748a6d5e",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-facebook-hushfacebook-591.1.0.61.56.apk",
-          "builtAt": "2026-12-29T16:33:27.342Z",
+          "builtAt": "2026-12-29T16:49:20.901Z",
           "note": null
         }
       ]
@@ -605,16 +635,19 @@
           "minSdk": 28,
           "targetSdk": 37,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "SysAdminDoc/HushMessenger@v0.35.0"
           ],
           "fileName": "sMedia-messenger-hushmessenger-591.1.0.72.94.apk",
           "fileSize": 113365079,
-          "sha256": "ea7f97458f541c8a139cd5a1411f1e60f0b5caa609b604cfe1df7be6724b617d",
+          "sha256": "233c4e41930962aa688dab7bff5cd9d03a622d2307548474938b3edb605b2c9f",
           "sourceFormat": "apk",
           "mergedWithApkEditor": false,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-messenger-hushmessenger-591.1.0.72.94.apk",
-          "builtAt": "2026-12-29T16:34:14.070Z",
+          "builtAt": "2026-12-29T16:50:27.703Z",
           "note": null
         }
       ]
@@ -669,16 +702,19 @@
           "minSdk": 28,
           "targetSdk": 37,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "SysAdminDoc/HushThreads@v0.0.20"
           ],
           "fileName": "sMedia-threads-hushthreads-460.0.0.49.74.apk",
           "fileSize": 161553987,
-          "sha256": "8364189c157f6cf9a7abca1ceebed37f455cb98df9d821ee6784b8ff7daf56a7",
+          "sha256": "ef0804a431f97c4734c318ec8a1333641108bc2a409ac84061b3cbd77dd18800",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-threads-hushthreads-460.0.0.49.74.apk",
-          "builtAt": "2026-12-29T16:33:29.820Z",
+          "builtAt": "2026-12-29T16:49:21.210Z",
           "note": null
         }
       ]
@@ -732,17 +768,20 @@
           "minSdk": 23,
           "targetSdk": 36,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "SysAdminDoc/HushFeed@v0.90.0",
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-tiktok-hushfeed-48.4.2.apk",
           "fileSize": 369278899,
-          "sha256": "71f6b4f64ea207c00d631a2fb6ae22a47eea9f2978382a01a9c689b6f2a2d58c",
+          "sha256": "28b6ec6ae828891269ec13800be67e88d5362b24f3b617411015170c7240ca2b",
           "sourceFormat": "apk",
           "mergedWithApkEditor": false,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-tiktok-hushfeed-48.4.2.apk",
-          "builtAt": "2026-12-29T16:33:36.760Z",
+          "builtAt": "2026-12-29T16:49:36.565Z",
           "note": null
         }
       ]
@@ -795,17 +834,20 @@
           "minSdk": 24,
           "targetSdk": 37,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "spicetify/morphe-patches@v1.4.0",
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-spotify-spicetify-latest.apk",
           "fileSize": 102823818,
-          "sha256": "357bcacb441088f72842faa70e6ba7c6a2ff882921e12b879fa14aa37285e19f",
+          "sha256": "bca2aa2d45550315b8c7d3edd032957ee993b69935d03e902876c3e175a25420",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-spotify-spicetify-latest.apk",
-          "builtAt": "2026-12-29T16:34:36.132Z",
+          "builtAt": "2026-12-29T16:50:47.751Z",
           "note": null
         }
       ]
@@ -858,17 +900,20 @@
           "minSdk": 26,
           "targetSdk": 36,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "arandomhooman/hoomans-morphe-patches@v1.56.2",
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-twitch-hoomans-30.7.2.apk",
           "fileSize": 96934370,
-          "sha256": "57eaaf655ef43f529700f67daa60f5ff89ffb4c6f9c3c47f9cb880070feb6219",
+          "sha256": "f3bd2fa8b59d9ca4660b9b9a12628772cb590898e37628232ee2a3b3f6ec8e70",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-twitch-hoomans-30.7.2.apk",
-          "builtAt": "2026-12-29T16:33:24.952Z",
+          "builtAt": "2026-12-29T16:49:20.285Z",
           "note": null
         }
       ]
@@ -921,17 +966,20 @@
           "minSdk": 24,
           "targetSdk": 37,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "rushiforai/morphe-patches@v1.25.0",
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-google-photos-rushiforai-7.98.0.1007591100.apk",
           "fileSize": 134065887,
-          "sha256": "e7436caf7259a3e4352ab09f63c6bc68bee4a2a82453236d4e3567bf0ad8ddba",
+          "sha256": "9b11536cfbf3734b8eeae8cfb4b90f3a9947dd9c1b0da7ba0ba7b98d0ea36c2e",
           "sourceFormat": "apk",
           "mergedWithApkEditor": false,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-google-photos-rushiforai-7.98.0.1007591100.apk",
-          "builtAt": "2026-12-29T16:33:35.894Z",
+          "builtAt": "2026-12-29T16:49:45.078Z",
           "note": null
         }
       ]
@@ -988,17 +1036,20 @@
           "minSdk": 29,
           "targetSdk": 36,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "HaiGH-Space/morphe-patches@v1.23.0",
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-duolingo-haigh-max-6.107.4.apk",
           "fileSize": 182114572,
-          "sha256": "bd53271df466b50058d3d42d5b1a36299d76199546f3b41ef94941815252dc0f",
+          "sha256": "7b418122a0e30def263a1d97f6628c259031b6030e23d657b44602cd02bcfa10",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-duolingo-haigh-max-6.107.4.apk",
-          "builtAt": "2026-12-29T16:34:15.653Z",
+          "builtAt": "2026-12-29T16:50:22.850Z",
           "note": null
         },
         {
@@ -1039,23 +1090,654 @@
           "minSdk": 29,
           "targetSdk": 36,
           "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
           "bundles": [
             "hxreborn/morphe-patches@v1.117.0",
             "MorpheApp/morphe-patches@v2.8.0"
           ],
           "fileName": "sMedia-duolingo-hxreborn-6.107.4.apk",
           "fileSize": 184697564,
-          "sha256": "e357df134ed6210abe8c4967b35ac80f74b46b220862d7dda628a2103358da22",
+          "sha256": "b06508cdfce58cba6bb40bb0e912ef32e9518df737787a38fabd0abeaca94dfb",
           "sourceFormat": "xapk",
           "mergedWithApkEditor": true,
           "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-duolingo-hxreborn-6.107.4.apk",
-          "builtAt": "2026-12-29T16:34:37.429Z",
+          "builtAt": "2026-12-29T16:50:42.753Z",
+          "note": null
+        }
+      ]
+    },
+    {
+      "id": "telegram",
+      "packageName": "org.telegram.messenger",
+      "patchedPackageName": "smedia.telegram.com",
+      "sideBySide": true,
+      "name": "Telegram",
+      "category": "Social",
+      "description": "Ad-free Telegram with anti-recall, ghost mode, privacy controls, and media enhancements via HushTelegram (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/PyZ3akMGXPV0tKKirKNwfO--PSQW3FHR6rD_H9mAaukZ8LiHyYFuBLeU8UZ2ok6r5SP79-3prkfybWKh98AZAD0=s128-rw",
+      "recommendedVersion": "13.4.6",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/telegram-fz-llc/telegram/",
+      "apkPureUrl": "https://apkpure.com/telegram/org.telegram.messenger",
+      "stockAssetName": "org.telegram.messenger.apk",
+      "variants": [
+        {
+          "id": "hushtelegram",
+          "label": "HushTelegram (Morphe)",
+          "patcher": "community",
+          "features": [
+            "Hide Sponsored Ads",
+            "Anti-Delete Messages",
+            "Ghost & Privacy Tweaks"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "SysAdminDoc/HushTelegram"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "ready",
+          "version": "13.3.1",
+          "patcherVersion": "apkeditor:V1.4.9, stock:apkeep-apkpure, morphe:v2.9.0",
+          "patchedPackageName": "smedia.telegram.com",
+          "sideBySide": true,
+          "appLabel": "Telegram",
+          "abis": [
+            "arm64-v8a"
+          ],
+          "minSdk": 28,
+          "targetSdk": 36,
+          "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
+          "bundles": [
+            "SysAdminDoc/HushTelegram@v0.0.29",
+            "MorpheApp/morphe-patches@v2.8.0"
+          ],
+          "fileName": "sMedia-telegram-hushtelegram-latest.apk",
+          "fileSize": 44970293,
+          "sha256": "89da7ae7a427da45e7f3c8611b94f670278081e0c28f49e028430071a3e67d6a",
+          "sourceFormat": "xapk",
+          "mergedWithApkEditor": true,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-telegram-hushtelegram-latest.apk",
+          "builtAt": "2026-12-29T16:49:21.982Z",
+          "note": null
+        }
+      ]
+    },
+    {
+      "id": "discord",
+      "packageName": "com.discord",
+      "patchedPackageName": "smedia.discord.com",
+      "sideBySide": true,
+      "name": "Discord",
+      "category": "Social",
+      "description": "Enhanced Discord with theme tweaks, link sanitization, privacy fixes, and quality-of-life patches via Venus-Patches (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/w2DdjDHGSj3DQElQQM0_J3PsNsALS-WD3CBeH0aXOYceR-F3aT02gFonhoFzz-Tc9ec8Dx9cLqh48-tzIFcP=s128-rw",
+      "recommendedVersion": "latest",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/discord-inc/discord-chat-for-gamers/",
+      "apkPureUrl": "https://apkpure.com/discord-talk-chat-hang-out/com.discord",
+      "stockAssetName": "com.discord.apk",
+      "variants": [
+        {
+          "id": "venus",
+          "label": "Venus (Morphe)",
+          "patcher": "community",
+          "features": [
+            "Theme & UI Tweaks",
+            "Remove Tracking",
+            "Media Enhancements"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "VenusIsJaded/Venus-Patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "ready",
+          "version": "359.24 - Stable",
+          "patcherVersion": "apkeditor:V1.4.9, stock:pureapk-arm64, morphe:v2.9.0",
+          "patchedPackageName": "smedia.discord.com",
+          "sideBySide": true,
+          "appLabel": "Discord",
+          "abis": [
+            "arm64-v8a"
+          ],
+          "minSdk": 24,
+          "targetSdk": 36,
+          "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
+          "bundles": [
+            "VenusIsJaded/Venus-Patches@v1.21.1",
+            "MorpheApp/morphe-patches@v2.8.0"
+          ],
+          "fileName": "sMedia-discord-venus-latest.apk",
+          "fileSize": 240688584,
+          "sha256": "4863913f6389338646f495fc2ca1870e2c93459cea507b84fa3fea1e24a304c0",
+          "sourceFormat": "xapk",
+          "mergedWithApkEditor": true,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-discord-venus-latest.apk",
+          "builtAt": "2026-12-29T16:50:30.961Z",
+          "note": null
+        }
+      ]
+    },
+    {
+      "id": "soundcloud",
+      "packageName": "com.soundcloud.android",
+      "patchedPackageName": "smedia.soundcloud.com",
+      "sideBySide": true,
+      "name": "SoundCloud",
+      "category": "Music",
+      "description": "Ad-free SoundCloud music streaming with clutter removal and playback tweaks via Kondratjev (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/rfmCNUApzYntPTdAVmor5vpaOGxIUJWNlpED2pwKcDuCTUaf_2vJlOALNzX1PiejSgZIuAT8k0F5xIBU58JG3g=s128-rw",
+      "recommendedVersion": "latest",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/soundcloud/soundcloud-soundcloud/",
+      "apkPureUrl": "https://apkpure.com/soundcloud-play-music-songs/com.soundcloud.android",
+      "stockAssetName": "com.soundcloud.android.apk",
+      "variants": [
+        {
+          "id": "kondratjev",
+          "label": "Kondratjev (Morphe)",
+          "patcher": "community",
+          "features": [
+            "Block Audio & UI Ads",
+            "Hide Telemetry",
+            "Clean Player"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "kondratjev/morphe-patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "ready",
+          "version": "2026.11.27-release",
+          "patcherVersion": "apkeditor:V1.4.9, stock:pureapk-arm64, morphe:v2.9.0",
+          "patchedPackageName": "smedia.soundcloud.com",
+          "sideBySide": true,
+          "appLabel": "SoundCloud",
+          "abis": [
+            "arm64-v8a"
+          ],
+          "minSdk": 28,
+          "targetSdk": 37,
+          "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
+          "bundles": [
+            "kondratjev/morphe-patches@v1.31.0",
+            "MorpheApp/morphe-patches@v2.8.0"
+          ],
+          "fileName": "sMedia-soundcloud-kondratjev-latest.apk",
+          "fileSize": 54076672,
+          "sha256": "03ec63413f0c5536020bc165822e2453b3dd6a2a53c722a2638934ad3f5d00ad",
+          "sourceFormat": "xapk",
+          "mergedWithApkEditor": true,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-soundcloud-kondratjev-latest.apk",
+          "builtAt": "2026-12-29T16:49:36.386Z",
+          "note": null
+        }
+      ]
+    },
+    {
+      "id": "pinterest",
+      "packageName": "com.pinterest",
+      "patchedPackageName": "smedia.pinterest.com",
+      "sideBySide": true,
+      "name": "Pinterest",
+      "category": "Social",
+      "description": "Ad-free Pinterest with promoted pin hiding, clean feed, and link sanitization via Browzomje (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/VExMwhu9Fe5kz72YnPWP6mHrNA5WfgZ-PJMnBnQmXFpLncTAOaaHtK4b8w7b2xxGxtqycDatYslVyNSLucl9QA=s128-rw",
+      "recommendedVersion": "latest",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/pinterest/pinterest/",
+      "apkPureUrl": "https://apkpure.com/pinterest/com.pinterest",
+      "stockAssetName": "com.pinterest.apk",
+      "variants": [
+        {
+          "id": "browzomje",
+          "label": "Browzomje (Morphe)",
+          "patcher": "community",
+          "features": [
+            "Hide Promoted Pins",
+            "Remove Tracking",
+            "Clean Browse"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "browzomje/browzomje-patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "ready",
+          "version": "2000000000.0.0-CrOS",
+          "patcherVersion": "stock:apkeep-apkpure, morphe:v2.9.0",
+          "patchedPackageName": "smedia.pinterest.com",
+          "sideBySide": true,
+          "appLabel": "Pinterest",
+          "abis": [],
+          "minSdk": 19,
+          "targetSdk": 29,
+          "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
+          "bundles": [
+            "browzomje/browzomje-patches@v1.23.0",
+            "MorpheApp/morphe-patches@v2.8.0"
+          ],
+          "fileName": "sMedia-pinterest-browzomje-latest.apk",
+          "fileSize": 565253,
+          "sha256": "2ac9fb4031ba7f5add63f9fe31284ccfdaab9c4dfdfa1844363db7218d73c769",
+          "sourceFormat": "apk",
+          "mergedWithApkEditor": false,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-pinterest-browzomje-latest.apk",
+          "builtAt": "2026-12-29T16:49:17.797Z",
+          "note": null
+        }
+      ]
+    },
+    {
+      "id": "chess",
+      "packageName": "com.chess",
+      "patchedPackageName": "smedia.chess.com",
+      "sideBySide": true,
+      "name": "Chess.com",
+      "category": "Productivity",
+      "description": "Ad-free Chess.com with UI cleanups and side-by-side install support via PrathxmOp (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/JO7Z75U1oypXpNTAklroO5emKWePni0sK9zn1E_nRgqmbAHoMxz1oQHDfSTpcycdht92dTBejkpEDXttGeCWN74=s128-rw",
+      "recommendedVersion": "latest",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/chess-com/chess-play-learn/",
+      "apkPureUrl": "https://apkpure.com/chess-play-and-learn/com.chess",
+      "stockAssetName": "com.chess.apk",
+      "variants": [
+        {
+          "id": "prathxm",
+          "label": "Prathxm (Morphe)",
+          "patcher": "community",
+          "features": [
+            "Block Ads",
+            "Clean Board UI",
+            "Clone Supported"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "PrathxmOp/Prathxm-Patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "ready",
+          "version": "4.10.40-googleplay",
+          "patcherVersion": "apkeditor:V1.4.9, stock:pureapk-arm64, morphe:v2.9.0",
+          "patchedPackageName": "smedia.chess.com",
+          "sideBySide": true,
+          "appLabel": "Chess",
+          "abis": [
+            "arm64-v8a"
+          ],
+          "minSdk": 28,
+          "targetSdk": 36,
+          "signatureVerified": true,
+          "v2Signed": true,
+          "v3Signed": false,
+          "signerSha256": "f6b717d4e197e3ea8e02ace8eaf24f9ddbaa22a88011f17ccd5ca03f8be891f4",
+          "bundles": [
+            "PrathxmOp/Prathxm-Patches@v1.22.0",
+            "MorpheApp/morphe-patches@v2.8.0"
+          ],
+          "fileName": "sMedia-chess-prathxm-latest.apk",
+          "fileSize": 233221061,
+          "sha256": "24191bd0c124eb0ed02038f8a19a67d896d60de570b2f5beb0a0193263ca315c",
+          "sourceFormat": "xapk",
+          "mergedWithApkEditor": true,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-chess-prathxm-latest.apk",
+          "builtAt": "2026-12-29T16:52:25.770Z",
           "note": null
         }
       ]
     }
   ],
   "updates": [
+    {
+      "id": "chess-prathxm-1798563199758",
+      "type": "apk-build",
+      "appId": "chess",
+      "appName": "Chess.com",
+      "variantLabel": "Prathxm (Morphe)",
+      "patcher": "community",
+      "version": "4.10.40-googleplay",
+      "summary": "Published Chess.com (Prathxm (Morphe)) v4.10.40-googleplay via GitHub Actions.",
+      "date": "2026-12-29T16:52:25.770Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-chess-prathxm-latest.apk"
+    },
+    {
+      "id": "pinterest-browzomje-1798563199758",
+      "type": "apk-build",
+      "appId": "pinterest",
+      "appName": "Pinterest",
+      "variantLabel": "Browzomje (Morphe)",
+      "patcher": "community",
+      "version": "2000000000.0.0-CrOS",
+      "summary": "Published Pinterest (Browzomje (Morphe)) v2000000000.0.0-CrOS via GitHub Actions.",
+      "date": "2026-12-29T16:49:17.797Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-pinterest-browzomje-latest.apk"
+    },
+    {
+      "id": "soundcloud-kondratjev-1798563199758",
+      "type": "apk-build",
+      "appId": "soundcloud",
+      "appName": "SoundCloud",
+      "variantLabel": "Kondratjev (Morphe)",
+      "patcher": "community",
+      "version": "2026.11.27-release",
+      "summary": "Published SoundCloud (Kondratjev (Morphe)) v2026.11.27-release via GitHub Actions.",
+      "date": "2026-12-29T16:49:36.386Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-soundcloud-kondratjev-latest.apk"
+    },
+    {
+      "id": "discord-venus-1798563199758",
+      "type": "apk-build",
+      "appId": "discord",
+      "appName": "Discord",
+      "variantLabel": "Venus (Morphe)",
+      "patcher": "community",
+      "version": "359.24 - Stable",
+      "summary": "Published Discord (Venus (Morphe)) v359.24 - Stable via GitHub Actions.",
+      "date": "2026-12-29T16:50:30.961Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-discord-venus-latest.apk"
+    },
+    {
+      "id": "telegram-hushtelegram-1798563199758",
+      "type": "apk-build",
+      "appId": "telegram",
+      "appName": "Telegram",
+      "variantLabel": "HushTelegram (Morphe)",
+      "patcher": "community",
+      "version": "13.3.1",
+      "summary": "Published Telegram (HushTelegram (Morphe)) v13.3.1 via GitHub Actions.",
+      "date": "2026-12-29T16:49:21.982Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-telegram-hushtelegram-latest.apk"
+    },
+    {
+      "id": "duolingo-hxreborn-1798563199758",
+      "type": "apk-build",
+      "appId": "duolingo",
+      "appName": "Duolingo",
+      "variantLabel": "Hxreborn (15 patches)",
+      "patcher": "community",
+      "version": "6.107.4",
+      "summary": "Published Duolingo (Hxreborn (15 patches)) v6.107.4 via GitHub Actions.",
+      "date": "2026-12-29T16:50:42.753Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-duolingo-hxreborn-6.107.4.apk"
+    },
+    {
+      "id": "duolingo-haigh-max-1798563199758",
+      "type": "apk-build",
+      "appId": "duolingo",
+      "appName": "Duolingo",
+      "variantLabel": "Super / Max + RampUp 1h",
+      "patcher": "community",
+      "version": "6.107.4",
+      "summary": "Published Duolingo (Super / Max + RampUp 1h) v6.107.4 via GitHub Actions.",
+      "date": "2026-12-29T16:50:22.850Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-duolingo-haigh-max-6.107.4.apk"
+    },
+    {
+      "id": "google-photos-rushiforai-1798563199758",
+      "type": "apk-build",
+      "appId": "google-photos",
+      "appName": "Google Photos",
+      "variantLabel": "Rushiforai (Morphe)",
+      "patcher": "community",
+      "version": "7.98.0.1007591100",
+      "summary": "Published Google Photos (Rushiforai (Morphe)) v7.98.0.1007591100 via GitHub Actions.",
+      "date": "2026-12-29T16:49:45.078Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-google-photos-rushiforai-7.98.0.1007591100.apk"
+    },
+    {
+      "id": "twitch-hoomans-1798563199758",
+      "type": "apk-build",
+      "appId": "twitch",
+      "appName": "Twitch",
+      "variantLabel": "Hoomans (Morphe)",
+      "patcher": "community",
+      "version": "30.7.2",
+      "summary": "Published Twitch (Hoomans (Morphe)) v30.7.2 via GitHub Actions.",
+      "date": "2026-12-29T16:49:20.285Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-twitch-hoomans-30.7.2.apk"
+    },
+    {
+      "id": "spotify-spicetify-1798563199758",
+      "type": "apk-build",
+      "appId": "spotify",
+      "appName": "Spotify",
+      "variantLabel": "Spicetify (Morphe)",
+      "patcher": "community",
+      "version": "9.2.10.3040",
+      "summary": "Published Spotify (Spicetify (Morphe)) v9.2.10.3040 via GitHub Actions.",
+      "date": "2026-12-29T16:50:47.751Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-spotify-spicetify-latest.apk"
+    },
+    {
+      "id": "tiktok-hushfeed-1798563199758",
+      "type": "apk-build",
+      "appId": "tiktok",
+      "appName": "TikTok",
+      "variantLabel": "HushFeed (Morphe)",
+      "patcher": "community",
+      "version": "48.4.2",
+      "summary": "Published TikTok (HushFeed (Morphe)) v48.4.2 via GitHub Actions.",
+      "date": "2026-12-29T16:49:36.565Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-tiktok-hushfeed-48.4.2.apk"
+    },
+    {
+      "id": "threads-hushthreads-1798563199758",
+      "type": "apk-build",
+      "appId": "threads",
+      "appName": "Threads",
+      "variantLabel": "HushThreads (Morphe)",
+      "patcher": "community",
+      "version": "460.0.0.49.74",
+      "summary": "Published Threads (HushThreads (Morphe)) v460.0.0.49.74 via GitHub Actions.",
+      "date": "2026-12-29T16:49:21.210Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-threads-hushthreads-460.0.0.49.74.apk"
+    },
+    {
+      "id": "messenger-hushmessenger-1798563199758",
+      "type": "apk-build",
+      "appId": "messenger",
+      "appName": "Messenger",
+      "variantLabel": "HushMessenger (Morphe)",
+      "patcher": "community",
+      "version": "591.1.0.72.94",
+      "summary": "Published Messenger (HushMessenger (Morphe)) v591.1.0.72.94 via GitHub Actions.",
+      "date": "2026-12-29T16:50:27.703Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-messenger-hushmessenger-591.1.0.72.94.apk"
+    },
+    {
+      "id": "facebook-hushfacebook-1798563199758",
+      "type": "apk-build",
+      "appId": "facebook",
+      "appName": "Facebook",
+      "variantLabel": "HushFacebook (Morphe)",
+      "patcher": "community",
+      "version": "591.1.0.61.56",
+      "summary": "Published Facebook (HushFacebook (Morphe)) v591.1.0.61.56 via GitHub Actions.",
+      "date": "2026-12-29T16:49:20.901Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-facebook-hushfacebook-591.1.0.61.56.apk"
+    },
+    {
+      "id": "instagram-hushgram-1798563199758",
+      "type": "apk-build",
+      "appId": "instagram",
+      "appName": "Instagram",
+      "variantLabel": "HushGram (Morphe)",
+      "patcher": "community",
+      "version": "460.0.0.45.74",
+      "summary": "Published Instagram (HushGram (Morphe)) v460.0.0.45.74 via GitHub Actions.",
+      "date": "2026-12-29T16:50:15.099Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-instagram-hushgram-460.0.0.45.74.apk"
+    },
+    {
+      "id": "twitter-piko-1798563199757",
+      "type": "apk-build",
+      "appId": "twitter",
+      "appName": "X (Twitter)",
+      "variantLabel": "Piko (Morphe)",
+      "patcher": "community",
+      "version": "12.53.0-prod.01",
+      "summary": "Published X (Twitter) (Piko (Morphe)) v12.53.0-prod.01 via GitHub Actions.",
+      "date": "2026-12-29T16:49:50.359Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-twitter-piko-12.53.0-prod.01.apk"
+    },
+    {
+      "id": "reddit-morphe-1798563199757",
+      "type": "apk-build",
+      "appId": "reddit",
+      "appName": "Reddit",
+      "variantLabel": "Morphe Official",
+      "patcher": "morphe",
+      "version": "2026.24.0",
+      "summary": "Published Reddit (Morphe Official) v2026.24.0 via GitHub Actions.",
+      "date": "2026-12-29T16:50:55.335Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-reddit-morphe-2026.24.0.apk"
+    },
+    {
+      "id": "youtube-music-morphe-1798563199757",
+      "type": "apk-build",
+      "appId": "youtube-music",
+      "appName": "YouTube Music",
+      "variantLabel": "Morphe Official",
+      "patcher": "morphe",
+      "version": "9.35.54",
+      "summary": "Published YouTube Music (Morphe Official) v9.35.54 via GitHub Actions.",
+      "date": "2026-12-29T16:49:26.547Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-youtube-music-morphe-9.35.54.apk"
+    },
+    {
+      "id": "youtube-morphe-1798563199757",
+      "type": "apk-build",
+      "appId": "youtube",
+      "appName": "YouTube",
+      "variantLabel": "Morphe Official",
+      "patcher": "morphe",
+      "version": "21.23.492",
+      "summary": "Published YouTube (Morphe Official) v21.23.492 via GitHub Actions.",
+      "date": "2026-12-29T16:49:29.970Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-youtube-morphe-21.23.492.apk"
+    },
+    {
+      "id": "revanced-gmscore-revanced-1798563199757",
+      "type": "apk-build",
+      "appId": "revanced-gmscore",
+      "appName": "ReVanced GmsCore",
+      "variantLabel": "Official Release",
+      "patcher": "community",
+      "version": "v0.3.13.2.250932",
+      "summary": "Published ReVanced GmsCore (Official Release) vv0.3.13.2.250932 via GitHub Actions.",
+      "date": "2026-12-29T16:49:05.628Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk"
+    },
+    {
+      "id": "morphe-microg-morphe-1798563199757",
+      "type": "apk-build",
+      "appId": "morphe-microg",
+      "appName": "Morphe MicroG",
+      "variantLabel": "Official Release",
+      "patcher": "morphe",
+      "version": "8.0.1",
+      "summary": "Published Morphe MicroG (Official Release) v8.0.1 via GitHub Actions.",
+      "date": "2026-12-29T16:49:03.913Z",
+      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk"
+    },
+    {
+      "id": "patcher-MorpheApp/morphe-desktop-v2.9.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Morphe Desktop CLI",
+      "variantLabel": "CLI",
+      "patcher": "morphe",
+      "version": "v2.9.0",
+      "summary": "Latest upstream release detected: Morphe Desktop CLI v2.9.0.",
+      "date": "2026-12-29T16:53:19.758Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0"
+    },
+    {
+      "id": "patcher-MorpheApp/morphe-patches-v2.8.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Morphe Official Patches",
+      "variantLabel": "PATCHES",
+      "patcher": "morphe",
+      "version": "v2.8.0",
+      "summary": "Latest upstream release detected: Morphe Official Patches v2.8.0.",
+      "date": "2026-12-29T16:53:19.758Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0"
+    },
+    {
+      "id": "patcher-crimera/piko-v3.13.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Piko (X / Instagram)",
+      "variantLabel": "PATCHES",
+      "patcher": "morphe",
+      "version": "v3.13.0",
+      "summary": "Latest upstream release detected: Piko (X / Instagram) v3.13.0.",
+      "date": "2026-12-29T16:53:19.758Z",
+      "downloadUrl": "https://github.com/crimera/piko/releases/tag/v3.13.0"
+    },
+    {
+      "id": "patcher-spicetify/morphe-patches-v1.4.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Spicetify Morphe (Spotify)",
+      "variantLabel": "PATCHES",
+      "patcher": "morphe",
+      "version": "v1.4.0",
+      "summary": "Latest upstream release detected: Spicetify Morphe (Spotify) v1.4.0.",
+      "date": "2026-12-29T16:53:19.758Z",
+      "downloadUrl": "https://github.com/spicetify/morphe-patches/releases/tag/v1.4.0"
+    },
     {
       "id": "duolingo-hxreborn-1798562107254",
       "type": "apk-build",
@@ -1247,54 +1929,6 @@
       "summary": "Published Morphe MicroG (Official Release) v8.0.1 via GitHub Actions.",
       "date": "2026-12-29T16:33:02.965Z",
       "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk"
-    },
-    {
-      "id": "patcher-MorpheApp/morphe-desktop-v2.9.0",
-      "type": "patcher-release",
-      "appId": null,
-      "appName": "Morphe Desktop CLI",
-      "variantLabel": "CLI",
-      "patcher": "morphe",
-      "version": "v2.9.0",
-      "summary": "Latest upstream release detected: Morphe Desktop CLI v2.9.0.",
-      "date": "2026-12-29T16:35:07.254Z",
-      "downloadUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0"
-    },
-    {
-      "id": "patcher-MorpheApp/morphe-patches-v2.8.0",
-      "type": "patcher-release",
-      "appId": null,
-      "appName": "Morphe Official Patches",
-      "variantLabel": "PATCHES",
-      "patcher": "morphe",
-      "version": "v2.8.0",
-      "summary": "Latest upstream release detected: Morphe Official Patches v2.8.0.",
-      "date": "2026-12-29T16:35:07.254Z",
-      "downloadUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0"
-    },
-    {
-      "id": "patcher-crimera/piko-v3.13.0",
-      "type": "patcher-release",
-      "appId": null,
-      "appName": "Piko (X / Instagram)",
-      "variantLabel": "PATCHES",
-      "patcher": "morphe",
-      "version": "v3.13.0",
-      "summary": "Latest upstream release detected: Piko (X / Instagram) v3.13.0.",
-      "date": "2026-12-29T16:35:07.254Z",
-      "downloadUrl": "https://github.com/crimera/piko/releases/tag/v3.13.0"
-    },
-    {
-      "id": "patcher-spicetify/morphe-patches-v1.4.0",
-      "type": "patcher-release",
-      "appId": null,
-      "appName": "Spicetify Morphe (Spotify)",
-      "variantLabel": "PATCHES",
-      "patcher": "morphe",
-      "version": "v1.4.0",
-      "summary": "Latest upstream release detected: Spicetify Morphe (Spotify) v1.4.0.",
-      "date": "2026-12-29T16:35:07.254Z",
-      "downloadUrl": "https://github.com/spicetify/morphe-patches/releases/tag/v1.4.0"
     },
     {
       "id": "duolingo-hxreborn-1798556237492",
@@ -1523,258 +2157,6 @@
       "summary": "Published Spotify (Spicetify (Morphe)) v9.2.10.3040 via GitHub Actions.",
       "date": "2026-12-29T14:41:09.557Z",
       "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-spotify-spicetify-latest.apk"
-    },
-    {
-      "id": "threads-hushthreads-1798555338922",
-      "type": "apk-build",
-      "appId": "threads",
-      "appName": "Threads",
-      "variantLabel": "HushThreads (Morphe)",
-      "patcher": "community",
-      "version": "460.0.0.49.74",
-      "summary": "Published Threads (HushThreads (Morphe)) v460.0.0.49.74 via GitHub Actions.",
-      "date": "2026-12-29T14:41:05.036Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-threads-hushthreads-460.0.0.49.74.apk"
-    },
-    {
-      "id": "messenger-hushmessenger-1798555338922",
-      "type": "apk-build",
-      "appId": "messenger",
-      "appName": "Messenger",
-      "variantLabel": "HushMessenger (Morphe)",
-      "patcher": "community",
-      "version": "591.1.0.72.94",
-      "summary": "Published Messenger (HushMessenger (Morphe)) v591.1.0.72.94 via GitHub Actions.",
-      "date": "2026-12-29T14:41:49.975Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-messenger-hushmessenger-591.1.0.72.94.apk"
-    },
-    {
-      "id": "facebook-hushfacebook-1798555338922",
-      "type": "apk-build",
-      "appId": "facebook",
-      "appName": "Facebook",
-      "variantLabel": "HushFacebook (Morphe)",
-      "patcher": "community",
-      "version": "591.1.0.61.56",
-      "summary": "Published Facebook (HushFacebook (Morphe)) v591.1.0.61.56 via GitHub Actions.",
-      "date": "2026-12-29T14:41:08.852Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-facebook-hushfacebook-591.1.0.61.56.apk"
-    },
-    {
-      "id": "instagram-hushgram-1798555338922",
-      "type": "apk-build",
-      "appId": "instagram",
-      "appName": "Instagram",
-      "variantLabel": "HushGram (Morphe)",
-      "patcher": "community",
-      "version": "460.0.0.45.74",
-      "summary": "Published Instagram (HushGram (Morphe)) v460.0.0.45.74 via GitHub Actions.",
-      "date": "2026-12-29T14:41:46.731Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-instagram-hushgram-460.0.0.45.74.apk"
-    },
-    {
-      "id": "twitter-piko-1798555338922",
-      "type": "apk-build",
-      "appId": "twitter",
-      "appName": "X (Twitter)",
-      "variantLabel": "Piko (Morphe)",
-      "patcher": "community",
-      "version": "12.53.0-prod.01",
-      "summary": "Published X (Twitter) (Piko (Morphe)) v12.53.0-prod.01 via GitHub Actions.",
-      "date": "2026-12-29T14:41:36.401Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-twitter-piko-12.53.0-prod.01.apk"
-    },
-    {
-      "id": "reddit-morphe-1798555338922",
-      "type": "apk-build",
-      "appId": "reddit",
-      "appName": "Reddit",
-      "variantLabel": "Morphe Official",
-      "patcher": "morphe",
-      "version": "2026.24.0",
-      "summary": "Published Reddit (Morphe Official) v2026.24.0 via GitHub Actions.",
-      "date": "2026-12-29T14:41:33.299Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-reddit-morphe-2026.24.0.apk"
-    },
-    {
-      "id": "youtube-music-morphe-1798555338922",
-      "type": "apk-build",
-      "appId": "youtube-music",
-      "appName": "YouTube Music",
-      "variantLabel": "Morphe Official",
-      "patcher": "morphe",
-      "version": "9.35.54",
-      "summary": "Published YouTube Music (Morphe Official) v9.35.54 via GitHub Actions.",
-      "date": "2026-12-29T14:41:06.028Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-youtube-music-morphe-9.35.54.apk"
-    },
-    {
-      "id": "youtube-morphe-1798555338922",
-      "type": "apk-build",
-      "appId": "youtube",
-      "appName": "YouTube",
-      "variantLabel": "Morphe Official",
-      "patcher": "morphe",
-      "version": "21.23.492",
-      "summary": "Published YouTube (Morphe Official) v21.23.492 via GitHub Actions.",
-      "date": "2026-12-29T14:41:16.879Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-youtube-morphe-21.23.492.apk"
-    },
-    {
-      "id": "revanced-gmscore-revanced-1798555338922",
-      "type": "apk-build",
-      "appId": "revanced-gmscore",
-      "appName": "ReVanced GmsCore",
-      "variantLabel": "Official Release",
-      "patcher": "community",
-      "version": "v0.3.13.2.250932",
-      "summary": "Published ReVanced GmsCore (Official Release) vv0.3.13.2.250932 via GitHub Actions.",
-      "date": "2026-12-29T14:40:58.002Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk"
-    },
-    {
-      "id": "morphe-microg-morphe-1798555338922",
-      "type": "apk-build",
-      "appId": "morphe-microg",
-      "appName": "Morphe MicroG",
-      "variantLabel": "Official Release",
-      "patcher": "morphe",
-      "version": "8.0.1",
-      "summary": "Published Morphe MicroG (Official Release) v8.0.1 via GitHub Actions.",
-      "date": "2026-12-29T14:40:43.245Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk"
-    },
-    {
-      "id": "google-photos-rushiforai-1798554867608",
-      "type": "apk-build",
-      "appId": "google-photos",
-      "appName": "Google Photos",
-      "variantLabel": "Rushiforai (Morphe)",
-      "patcher": "community",
-      "version": "7.98.0.1007591100",
-      "summary": "Published Google Photos (Rushiforai (Morphe)) v7.98.0.1007591100 via GitHub Actions.",
-      "date": "2026-12-29T14:33:05.126Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-google-photos-rushiforai-7.98.0.1007591100.apk"
-    },
-    {
-      "id": "twitch-hoomans-1798554867607",
-      "type": "apk-build",
-      "appId": "twitch",
-      "appName": "Twitch",
-      "variantLabel": "Hoomans (Morphe)",
-      "patcher": "community",
-      "version": "30.7.2",
-      "summary": "Published Twitch (Hoomans (Morphe)) v30.7.2 via GitHub Actions.",
-      "date": "2026-12-29T14:32:53.522Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-twitch-hoomans-30.7.2.apk"
-    },
-    {
-      "id": "spotify-spicetify-1798554867607",
-      "type": "apk-build",
-      "appId": "spotify",
-      "appName": "Spotify",
-      "variantLabel": "Spicetify (Morphe)",
-      "patcher": "community",
-      "version": "9.2.10.3040",
-      "summary": "Published Spotify (Spicetify (Morphe)) v9.2.10.3040 via GitHub Actions.",
-      "date": "2026-12-29T14:33:05.382Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-spotify-spicetify-latest.apk"
-    },
-    {
-      "id": "threads-hushthreads-1798554867607",
-      "type": "apk-build",
-      "appId": "threads",
-      "appName": "Threads",
-      "variantLabel": "HushThreads (Morphe)",
-      "patcher": "community",
-      "version": "460.0.0.49.74",
-      "summary": "Published Threads (HushThreads (Morphe)) v460.0.0.49.74 via GitHub Actions.",
-      "date": "2026-12-29T14:32:38.026Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-threads-hushthreads-460.0.0.49.74.apk"
-    },
-    {
-      "id": "messenger-hushmessenger-1798554867607",
-      "type": "apk-build",
-      "appId": "messenger",
-      "appName": "Messenger",
-      "variantLabel": "HushMessenger (Morphe)",
-      "patcher": "community",
-      "version": "591.1.0.72.94",
-      "summary": "Published Messenger (HushMessenger (Morphe)) v591.1.0.72.94 via GitHub Actions.",
-      "date": "2026-12-29T14:33:28.256Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-messenger-hushmessenger-591.1.0.72.94.apk"
-    },
-    {
-      "id": "facebook-hushfacebook-1798554867607",
-      "type": "apk-build",
-      "appId": "facebook",
-      "appName": "Facebook",
-      "variantLabel": "HushFacebook (Morphe)",
-      "patcher": "community",
-      "version": "591.1.0.61.56",
-      "summary": "Published Facebook (HushFacebook (Morphe)) v591.1.0.61.56 via GitHub Actions.",
-      "date": "2026-12-29T14:32:39.615Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-facebook-hushfacebook-591.1.0.61.56.apk"
-    },
-    {
-      "id": "instagram-hushgram-1798554867607",
-      "type": "apk-build",
-      "appId": "instagram",
-      "appName": "Instagram",
-      "variantLabel": "HushGram (Morphe)",
-      "patcher": "community",
-      "version": "460.0.0.45.74",
-      "summary": "Published Instagram (HushGram (Morphe)) v460.0.0.45.74 via GitHub Actions.",
-      "date": "2026-12-29T14:33:39.760Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-instagram-hushgram-460.0.0.45.74.apk"
-    },
-    {
-      "id": "twitter-piko-1798554867607",
-      "type": "apk-build",
-      "appId": "twitter",
-      "appName": "X (Twitter)",
-      "variantLabel": "Piko (Morphe)",
-      "patcher": "community",
-      "version": "12.53.0-prod.01",
-      "summary": "Published X (Twitter) (Piko (Morphe)) v12.53.0-prod.01 via GitHub Actions.",
-      "date": "2026-12-29T14:32:58.084Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-twitter-piko-12.53.0-prod.01.apk"
-    },
-    {
-      "id": "youtube-music-morphe-1798554867607",
-      "type": "apk-build",
-      "appId": "youtube-music",
-      "appName": "YouTube Music",
-      "variantLabel": "Morphe Official",
-      "patcher": "morphe",
-      "version": "9.35.54",
-      "summary": "Published YouTube Music (Morphe Official) v9.35.54 via GitHub Actions.",
-      "date": "2026-12-29T14:33:21.588Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-youtube-music-morphe-9.35.54.apk"
-    },
-    {
-      "id": "youtube-morphe-1798554867607",
-      "type": "apk-build",
-      "appId": "youtube",
-      "appName": "YouTube",
-      "variantLabel": "Morphe Official",
-      "patcher": "morphe",
-      "version": "21.23.492",
-      "summary": "Published YouTube (Morphe Official) v21.23.492 via GitHub Actions.",
-      "date": "2026-12-29T14:32:52.974Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-youtube-morphe-21.23.492.apk"
-    },
-    {
-      "id": "revanced-gmscore-revanced-1798554867607",
-      "type": "apk-build",
-      "appId": "revanced-gmscore",
-      "appName": "ReVanced GmsCore",
-      "variantLabel": "Official Release",
-      "patcher": "community",
-      "version": "v0.3.13.2.250932",
-      "summary": "Published ReVanced GmsCore (Official Release) vv0.3.13.2.250932 via GitHub Actions.",
-      "date": "2026-12-29T14:32:21.529Z",
-      "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk"
     }
   ]
 }
