@@ -193,15 +193,23 @@ export function SettingsView({
           </div>
           <div>
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-              Optional GitHub PAT (to trigger builds &amp; push recipes)
+              Optional GitHub PAT (1-click pushes &amp; stock uploads)
             </label>
             <input
               type="password"
               value={githubToken}
               onChange={(e) => setGithubToken(e.target.value)}
-              placeholder="ghp_... (stored locally only)"
+              placeholder="github_pat_... (stored locally only)"
               className="smedia-input w-full px-3 py-2 text-xs font-mono"
             />
+            <button
+              type="button"
+              onClick={() => openExternalUrl('https://github.com/settings/personal-access-tokens/new')}
+              className="text-[11px] mt-1 underline cursor-pointer"
+              style={{ color: 'var(--accent-emerald-bright)' }}
+            >
+              Create fine-grained token (Contents: R/W + Actions: R/W)
+            </button>
           </div>
           <div className="md:col-span-2">
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
@@ -233,9 +241,9 @@ export function SettingsView({
         <ol className="space-y-2 text-xs leading-relaxed list-decimal list-inside" style={{ color: 'var(--text-secondary)' }}>
           <li>Push this repository to your GitHub account (public or private) and update <code>pipeline/build-matrix.json</code> with your <code>owner/repo</code>.</li>
           <li>Add repository secrets (optional for consistent signing): <code>KEYSTORE_BASE64</code>, <code>KEYSTORE_PASSWORD</code>, <code>KEY_ALIAS</code>, <code>KEY_PASSWORD</code>.</li>
-          <li>Create a GitHub Release tagged <code>stock-apks</code> and upload authentic stock APKs named by package (e.g. <code>com.google.android.youtube.apk</code>).</li>
+          <li><strong>Automatic stock APKs:</strong> GitHub Actions now auto-fetches stock APKs via <code>EFForg/apkeep</code> and verifies official publisher SHA-256 certificates automatically. Uploading to <code>stock-apks</code> is only needed if you want to pin a custom bundle.</li>
           <li>Enable <strong>Settings → Pages → GitHub Actions</strong> so <code>deploy-web.yml</code> publishes your standalone web app automatically.</li>
-          <li><code>check-updates.yml</code> runs every 6 hours, detects new Morphe / ReVanced / MicroG releases, triggers <code>build-apks.yml</code>, publishes APKs to <code>builds-latest</code>, and updates all 3 clients automatically.</li>
+          <li><code>check-updates.yml</code> runs every 6 hours, detects new Morphe / community patcher / MicroG releases, triggers <code>build-apks.yml</code>, publishes APKs to <code>builds-latest</code>, and updates all 3 clients automatically.</li>
         </ol>
       </section>
 

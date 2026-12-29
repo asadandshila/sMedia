@@ -262,8 +262,8 @@ export function BundleDropModal({
           )}
           <button
             onClick={handleUploadAndBuild}
-            disabled={uploading}
-            className="smedia-btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-2 cursor-pointer"
+            disabled={uploading || !config.githubToken.trim()}
+            className="smedia-btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {uploading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -276,8 +276,15 @@ export function BundleDropModal({
               ? 'Uploading to stock-apks & triggering CI...'
               : uploadedOk
                 ? 'Cached in GitHub stock-apks — Triggered build!'
-                : 'Cache in GitHub stock-apks & Trigger Build'}
+                : config.githubToken.trim()
+                  ? 'Cache in GitHub stock-apks & Trigger Build'
+                  : 'Add GitHub PAT in Settings to upload to stock-apks'}
           </button>
+          {!config.githubToken.trim() && (
+            <div className="text-[11px] text-center" style={{ color: 'var(--text-muted)' }}>
+              Tip: CI already auto-fetches official stock APKs via <code>apkeep</code> — you only need a PAT to override with a custom bundle.
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {window.smediaDesktop?.isDesktop && bundle.filePath && isSplit && (

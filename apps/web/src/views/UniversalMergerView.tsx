@@ -8,7 +8,7 @@ import {
   Rocket,
   Trash2,
 } from 'lucide-react';
-import { commitMatrixEntryToGitHub, triggerBuildWorkflow } from '../services/feed';
+import { commitMatrixEntryToGitHub, openExternalUrl, triggerBuildWorkflow } from '../services/feed';
 import { toSMediaPackageName } from '../services/packageName';
 import type { MergerPrefill, PipelineConfig } from '../types';
 
@@ -61,6 +61,10 @@ export function UniversalMergerView({ prefill, config, onNotify }: UniversalMerg
 
   const [copied, setCopied] = useState(false);
   const [pushing, setPushing] = useState(false);
+  const cleanRepo =
+    config.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '') ||
+    'asadandshila/sMedia';
+  const hasToken = Boolean(config.githubToken.trim());
 
   useEffect(() => {
     if (!prefill) return;
@@ -321,15 +325,46 @@ export function UniversalMergerView({ prefill, config, onNotify }: UniversalMerg
 
           <button
             onClick={handlePushAndBuild}
-            disabled={pushing || bundles.length === 0}
-            className="smedia-btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-2 cursor-pointer"
+            disabled={pushing || bundles.length === 0 || !hasToken}
+            className="smedia-btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {pushing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
             {pushing ? 'Pushing to GitHub...' : 'Push to GitHub & trigger build'}
           </button>
-          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Commits this recipe directly to <code>pipeline/build-matrix.json</code> and dispatches <code>build-apks.yml</code> (requires GitHub repo + PAT in Pipeline &amp; Settings).
-          </p>
+          {!hasToken ? (
+            <div
+              className="rounded-xl p-3 space-y-2 border text-[11px]"
+              style={{ background: 'var(--bg-raised)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+            >
+              <div className="font-medium" style={{ color: 'var(--accent-amber)' }}>
+                No GitHub token needed for manual 2-click edit:
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  onClick={() => {
+                    handleCopy();
+                    openExternalUrl(`https://github.com/${cleanRepo}/edit/main/pipeline/build-matrix.json`);
+                  }}
+                  className="smedia-btn-secondary px-2.5 py-1 text-[11px] cursor-pointer"
+                >
+                  1. Copy &amp; Edit build-matrix.json
+                </button>
+                <button
+                  onClick={() => openExternalUrl(`https://github.com/${cleanRepo}/actions/workflows/build-apks.yml`)}
+                  className="smedia-btn-secondary px-2.5 py-1 text-[11px] cursor-pointer"
+                >
+                  2. Run Build APKs Action
+                </button>
+              </div>
+              <div style={{ color: 'var(--text-muted)' }}>
+                Or add a fine-grained PAT (<code>Contents: R/W</code>, <code>Actions: R/W</code>) in <strong>Pipeline &amp; Settings</strong> for 1-click pushes.
+              </div>
+            </div>
+          ) : (
+            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              Commits this recipe directly to <code>pipeline/build-matrix.json</code> and dispatches <code>build-apks.yml</code>.
+            </p>
+          )}
         </section>
       </div>
     </div>

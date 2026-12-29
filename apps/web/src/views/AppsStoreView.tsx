@@ -208,7 +208,11 @@ export function AppsStoreView({
       }
 
       if (sourceFilter === 'ci' && item.kind !== 'manifest') return false;
-      if (sourceFilter === 'universal' || sourceFilter === 'morphe' || sourceFilter === 'revanced') {
+      if (sourceFilter === 'community') {
+        if (item.kind === 'manifest') {
+          if (!item.app.variants.some((v) => v.patcher === 'community')) return false;
+        } else if (!item.app.b.some((b) => !b.o)) return false;
+      } else if (sourceFilter === 'universal' || sourceFilter === 'morphe' || sourceFilter === 'revanced') {
         if (item.kind === 'manifest') {
           if (!item.app.variants.some((v) => v.patcher === sourceFilter)) return false;
         } else if (sourceFilter === 'universal') {
@@ -452,10 +456,10 @@ export function AppsStoreView({
           >
             <option value="all">All sources</option>
             <option value="ci">CI Pipeline ({manifest?.apps.length ?? 0})</option>
-            <option value="official">Official bundles</option>
+            <option value="official">Official Morphe</option>
             <option value="universal">Multi-bundle mergeable</option>
             <option value="morphe">Morphe</option>
-            <option value="revanced">ReVanced</option>
+            <option value="community">Community .mpp</option>
           </select>
 
           <select
@@ -708,7 +712,7 @@ export function AppsStoreView({
                           <ExternalLink className="w-3.5 h-3.5" /> APKPure
                         </button>
                         <span className="text-[11px]" style={{ color: 'var(--accent-amber)' }}>
-                          Awaiting stock APK
+                          CI auto-build pending
                         </span>
                       </>
                     )}

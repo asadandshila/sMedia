@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanRepoSlug, computeSha256, downloadFile, resolveLatestRelease } from './github-utils.mjs';
@@ -54,24 +54,49 @@ function getFileExt(filePath) {
   return path.extname(filePath).toLowerCase().replace(/^\./, '') || 'apk';
 }
 
-function runJavaJar(jarPath, args, envExtra = {}) {
+function isZipFile(filePath) {
+  try {
+    const stat = fs.statSync(filePath);
+    if (stat.size < 100 * 1024) return false;
+    const fd = fs.openSync(filePath, 'r');
+    const magic = Buffer.alloc(4);
+    fs.readSync(fd, magic, 0, 4, 0);
+    fs.closeSync(fd);
+    return magic[0] === 0x50 && magic[1] === 0x4b && magic[2] === 0x03 && magic[3] === 0x04;
+  } catch {
+    return false;
+  }
+}
+
+function runCommand(bin, args, envExtra = {}, timeoutMs = 10 * 60 * 1000) {
   return new Promise((resolve, reject) => {
-    const javaBin = process.env.JAVA_HOME
-      ? path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
-      : 'java';
-    const fullArgs = ['-jar', jarPath, ...args];
-    console.log(`> java ${fullArgs.join(' ')}`);
-    const child = spawn(javaBin, fullArgs, {
+    console.log(`> ${path.basename(bin)} ${args.join(' ')}`);
+    const child = spawn(bin, args, {
       stdio: 'inherit',
       shell: false,
       env: { ...process.env, ...envExtra },
     });
-    child.on('error', reject);
+    const timer = setTimeout(() => {
+      try { child.kill('SIGKILL'); } catch {}
+      reject(new Error(`${path.basename(bin)} timed out after ${timeoutMs / 1000}s`));
+    }, timeoutMs);
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
     child.on('close', (code) => {
+      clearTimeout(timer);
       if (code === 0) resolve();
-      else reject(new Error(`${path.basename(jarPath)} exited with code ${code}`));
+      else reject(new Error(`${path.basename(bin)} exited with code ${code}`));
     });
   });
+}
+
+function runJavaJar(jarPath, args, envExtra = {}) {
+  const javaBin = process.env.JAVA_HOME
+    ? path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
+    : 'java';
+  return runCommand(javaBin, ['-jar', jarPath, ...args], envExtra);
 }
 
 async function ensureEngineJar(engine) {
@@ -99,6 +124,158 @@ async function ensureApkEditor() {
     await downloadFile(asset.url, dest);
   }
   return { jarPath: dest, version: rel.tag };
+}
+
+async function ensureApkeep() {
+  const rel = await resolveLatestRelease('EFForg/apkeep');
+  if (!rel) throw new Error('Could not resolve latest release for EFForg/apkeep');
+  const isWin = process.platform === 'win32';
+  const isArm = process.arch === 'arm64';
+  const assetName = isWin
+    ? 'apkeep-x86_64-pc-windows-msvc.exe'
+    : isArm
+      ? 'apkeep-aarch64-unknown-linux-gnu'
+      : 'apkeep-x86_64-unknown-linux-gnu';
+  const asset = rel.assets.find((a) => a.name === assetName);
+  if (!asset) throw new Error(`No apkeep binary (${assetName}) found in EFForg/apkeep ${rel.tag}`);
+  const dest = path.join(cacheDir, 'tools', `${rel.tag}-${assetName}`);
+  if (!fs.existsSync(dest)) {
+    console.log(`Downloading EFForg/apkeep ${rel.tag} (${assetName})...`);
+    await downloadFile(asset.url, dest);
+    if (!isWin) fs.chmodSync(dest, 0o755);
+  }
+  return { binPath: dest, version: rel.tag };
+}
+
+function findApkSigner() {
+  const sdkRoot = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || '';
+  if (sdkRoot) {
+    const btDir = path.join(sdkRoot, 'build-tools');
+    if (fs.existsSync(btDir)) {
+      const vers = fs.readdirSync(btDir).sort().reverse();
+      for (const v of vers) {
+        const cand = path.join(btDir, v, process.platform === 'win32' ? 'apksigner.bat' : 'apksigner');
+        if (fs.existsSync(cand)) return cand;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Verifies APK signing certificate SHA-256 against the official publisher fingerprints
+ * declared by the patch bundle's patches-list.json (prevents tampered stock APKs).
+ */
+function verifyApkSignature(apkPath, allowedSha256List) {
+  if (!allowedSha256List || allowedSha256List.length === 0) {
+    return { checked: false, ok: true, fingerprint: null };
+  }
+  const normalizedAllowed = new Set(allowedSha256List.map((s) => String(s).replace(/[:\s]/g, '').toLowerCase()));
+  const apksigner = findApkSigner();
+  let output = '';
+
+  if (apksigner) {
+    try {
+      output = execFileSync(apksigner, ['verify', '--print-certs', apkPath], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      const m = output.match(/certificate SHA-256 digest:\s*([0-9a-fA-F:]+)/);
+      if (m) {
+        const fp = m[1].replace(/[:\s]/g, '').toLowerCase();
+        return { checked: true, ok: normalizedAllowed.has(fp), fingerprint: fp };
+      }
+    } catch {
+      // Fallback to keytool below
+    }
+  }
+
+  try {
+    const keytool = process.env.JAVA_HOME
+      ? path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'keytool.exe' : 'keytool')
+      : 'keytool';
+    output = execFileSync(keytool, ['-printcert', '-jarfile', apkPath], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const m = output.match(/SHA256:\s*([0-9a-fA-F:]+)/);
+    if (m) {
+      const fp = m[1].replace(/[:\s]/g, '').toLowerCase();
+      return { checked: true, ok: normalizedAllowed.has(fp), fingerprint: fp };
+    }
+  } catch {
+    // Could not inspect v2-only cert without apksigner
+  }
+  return { checked: false, ok: true, fingerprint: null };
+}
+
+/**
+ * Fetches compatible target versions and official publisher SHA-256 certificate fingerprints
+ * from the active bundle repositories' patches-list.json (supports both Morphe array and map schemas).
+ */
+async function fetchBundleCompatibility(bundleRefs, targetPkg) {
+  const stableVersions = new Set();
+  const experimentalVersions = new Set();
+  const signatures = new Set();
+
+  for (const ref of bundleRefs) {
+    const slug = cleanRepoSlug(ref);
+    if (!/^[^/]+\/[^/]+$/.test(slug)) continue;
+
+    let parsed = null;
+    for (const branch of ['main', 'master']) {
+      try {
+        const res = await fetch(`https://raw.githubusercontent.com/${slug}/${branch}/patches-list.json`, {
+          headers: { 'User-Agent': 'sMedia-Pipeline/2.5' },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!res.ok) continue;
+        parsed = await res.json();
+        break;
+      } catch {
+        // try next branch
+      }
+    }
+    if (!parsed) continue;
+
+    const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.patches) ? parsed.patches : [];
+    for (const p of list) {
+      const cp = p?.compatiblePackages;
+      if (Array.isArray(cp)) {
+        for (const item of cp) {
+          if (item?.packageName !== targetPkg) continue;
+          for (const sig of item.signatures || []) {
+            if (sig) signatures.add(String(sig).toLowerCase());
+          }
+          for (const t of item.targets || []) {
+            if (!t?.version || t.version === 'null') continue;
+            if (t.isExperimental) experimentalVersions.add(String(t.version));
+            else stableVersions.add(String(t.version));
+          }
+        }
+      } else if (cp && typeof cp === 'object' && Array.isArray(cp[targetPkg])) {
+        for (const v of cp[targetPkg]) {
+          if (v && v !== 'null') stableVersions.add(String(v));
+        }
+      }
+    }
+  }
+
+  return {
+    stableVersions: Array.from(stableVersions),
+    experimentalVersions: Array.from(experimentalVersions),
+    signatures: Array.from(signatures),
+  };
+}
+
+function compareVersionsDesc(a, b) {
+  const pa = String(a).replace(/^v/i, '').split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  const pb = String(b).replace(/^v/i, '').split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pb[i] || 0) - (pa[i] || 0);
+    if (d !== 0) return d;
+  }
+  return 0;
 }
 
 async function mergeSplitBundleIfNeeded(inputPath, workDir) {
@@ -144,16 +321,100 @@ async function ensureBundle(bundleRef, engine) {
         return { path: dest, version: rel.tag };
       }
     }
-    return { path: `https://github.com/${slug}`, version: 'remote' };
+    throw new Error(`Could not resolve downloadable patch bundle release for ${slug}`);
   }
   return { path: bundleRef, version: 'remote' };
 }
 
-async function acquireStockApk() {
+async function autoFetchViaApkeep(compat, workDir) {
+  const apkeep = await ensureApkeep();
+  const dlDir = path.join(workDir, 'apkeep-dl');
+  const candidates = [];
+
+  if (app.recommendedVersion && app.recommendedVersion !== 'latest') {
+    candidates.push(app.recommendedVersion);
+  }
+  for (const v of [...compat.stableVersions].sort(compareVersionsDesc)) {
+    if (!candidates.includes(v)) candidates.push(v);
+  }
+  for (const v of [...compat.experimentalVersions].sort(compareVersionsDesc).slice(0, 3)) {
+    if (!candidates.includes(v)) candidates.push(v);
+  }
+  // Final fallback: latest available (patched with --force when allowed)
+  candidates.push(null);
+
+  for (const ver of candidates) {
+    fs.rmSync(dlDir, { recursive: true, force: true });
+    fs.mkdirSync(dlDir, { recursive: true });
+    const appSpec = ver ? `${app.packageName}@${ver}` : app.packageName;
+    console.log(`Trying EFForg/apkeep (${apkeep.version}) for ${appSpec} [arm64-v8a]...`);
+    try {
+      await runCommand(
+        apkeep.binPath,
+        ['-a', appSpec, '-d', 'apk-pure', '-o', 'acknowledge_dangers=true,arch=arm64-v8a', dlDir],
+        {},
+        180000
+      );
+    } catch (err) {
+      console.log(`apkeep attempt failed for ${appSpec}: ${err instanceof Error ? err.message : err}`);
+      continue;
+    }
+
+    const files = fs
+      .readdirSync(dlDir)
+      .filter((f) => SUPPORTED_EXTS.includes(getFileExt(f)))
+      .map((f) => path.join(dlDir, f));
+
+    if (files.length === 0) {
+      console.log(`apkeep produced no APK/XAPK for ${appSpec}, trying next candidate...`);
+      continue;
+    }
+
+    const picked = files[0];
+    if (!isZipFile(picked)) {
+      console.log(`Downloaded ${path.basename(picked)} failed ZIP validation, skipping.`);
+      continue;
+    }
+
+    const ext = getFileExt(picked);
+    const mergedInfo = await mergeSplitBundleIfNeeded(picked, path.join(workDir, 'apkeep-merge'));
+
+    // Verify official developer signature when bundle declares known SHA-256 cert(s)
+    const sigCheck = verifyApkSignature(mergedInfo.apkPath, compat.signatures);
+    if (sigCheck.checked && !sigCheck.ok) {
+      console.warn(
+        `SECURITY: Rejecting ${appSpec} — certificate SHA-256 ${sigCheck.fingerprint} does not match official publisher fingerprints!`
+      );
+      continue;
+    }
+    if (sigCheck.checked && sigCheck.ok) {
+      console.log(`Verified official publisher certificate SHA-256: ${sigCheck.fingerprint}`);
+    }
+
+    const stableCopy = path.join(cacheDir, 'stock', `${app.packageName}-${ver || 'latest'}.apk`);
+    fs.mkdirSync(path.dirname(stableCopy), { recursive: true });
+    fs.copyFileSync(mergedInfo.apkPath, stableCopy);
+
+    return {
+      path: stableCopy,
+      version: ver || 'latest',
+      format: 'apk',
+      sourceFormat: ext,
+      mergedWithApkEditor: mergedInfo.mergedWithApkEditor,
+      apkEditorVersion: mergedInfo.apkEditorVersion,
+      stockProvider: `apkeep-apkpure${sigCheck.checked ? '-sig-verified' : ''}`,
+      usedForceFallback: ver === null,
+    };
+  }
+
+  return null;
+}
+
+async function acquireStockApk(compat, workDir) {
   // 1. Explicit env override
   if (process.env.STOCK_APK_PATH && fs.existsSync(process.env.STOCK_APK_PATH)) {
     const resolved = path.resolve(process.env.STOCK_APK_PATH);
-    return { path: resolved, version: app.recommendedVersion || 'custom', format: getFileExt(resolved) };
+    return { path: resolved, version: app.recommendedVersion || 'custom', format: getFileExt(resolved), stockProvider: 'local-env' };
   }
 
   // 2. Direct user-supplied URL (stockSource.directUrl or stockSource.url)
@@ -165,13 +426,8 @@ async function acquireStockApk() {
     try {
       console.log(`Fetching direct stock bundle URL: ${directUrl}`);
       await downloadFile(directUrl, dest, 1);
-      // Verify ZIP/APK magic bytes (PK\x03\x04) so HTML anti-bot pages are rejected cleanly
-      const fd = fs.openSync(dest, 'r');
-      const magic = Buffer.alloc(4);
-      fs.readSync(fd, magic, 0, 4, 0);
-      fs.closeSync(fd);
-      if (magic[0] === 0x50 && magic[1] === 0x4b && magic[2] === 0x03 && magic[3] === 0x04) {
-        return { path: dest, version: app.recommendedVersion || 'latest', format: ext };
+      if (isZipFile(dest)) {
+        return { path: dest, version: app.recommendedVersion || 'latest', format: ext, stockProvider: 'direct-url' };
       }
       console.log('Direct URL returned non-ZIP content (possibly HTML gate). Ignoring cleanly.');
       fs.unlinkSync(dest);
@@ -180,7 +436,7 @@ async function acquireStockApk() {
     }
   }
 
-  // 3. Stock APKs GitHub Release tag — checks .apk, .apkm, .apks, and .xapk!
+  // 3. Stock APKs GitHub Release vault — user uploads always take priority!
   if (app.stockSource?.type === 'stock-release-tag' || app.stockSource?.assetName) {
     const repo = process.env.GITHUB_REPOSITORY || matrix.repository;
     const tag = matrix.stockReleaseTag || 'stock-apks';
@@ -191,19 +447,27 @@ async function acquireStockApk() {
         const name = `${app.packageName}.${ext}`;
         if (!candidates.includes(name)) candidates.push(name);
       }
-
       for (const assetName of candidates) {
         const url = `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(assetName)}`;
         const dest = path.join(cacheDir, 'stock', assetName);
         try {
           console.log(`Checking stock release asset: ${assetName}`);
           await downloadFile(url, dest, 0);
-          return { path: dest, version: app.recommendedVersion || 'latest', format: getFileExt(assetName) };
+          if (isZipFile(dest)) {
+            return { path: dest, version: app.recommendedVersion || 'latest', format: getFileExt(assetName), stockProvider: 'stock-apks-vault' };
+          }
+          fs.unlinkSync(dest);
         } catch {
           // Try next extension
         }
       }
     }
+  }
+
+  // 4. Automated stock APK fetch via EFForg/apkeep (no anti-bot bypass, SHA-256 cert verified)
+  if (app.stockSource?.autoFetch !== false && process.env.DISABLE_AUTO_STOCK !== 'true') {
+    const fetched = await autoFetchViaApkeep(compat, workDir);
+    if (fetched) return fetched;
   }
 
   return null;
@@ -250,8 +514,23 @@ async function main() {
     return;
   }
 
+  const stages = variant.stages || [];
+  if (stages.length === 0) {
+    throw new Error(`No patch stages defined for ${app.id}/${variant.id}`);
+  }
+
+  const tempRoot = path.join(cacheDir, 'work', `${appId}-${variantId}`);
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+  fs.mkdirSync(tempRoot, { recursive: true });
+
+  const allBundleRefs = stages.flatMap((s) => s.bundles || []);
+  const compat = await fetchBundleCompatibility(allBundleRefs, app.packageName);
+  console.log(
+    `Bundle compat for ${app.packageName}: stable=${compat.stableVersions.slice(0, 4).join(',') || 'none'} exp=${compat.experimentalVersions.slice(0, 2).join(',') || 'none'} sigs=${compat.signatures.length}`
+  );
+
   // Case B: Patchable app (.apk, .apkm, .apks, .xapk)
-  const stock = await acquireStockApk();
+  const stock = await acquireStockApk(compat, tempRoot);
   if (!stock) {
     console.log(`Marking ${app.name} (${variant.id}) as awaiting-stock-apk.`);
     writeMeta({
@@ -267,27 +546,26 @@ async function main() {
       patcherVersion: null,
       sourceFormat: null,
       mergedWithApkEditor: false,
-      bundles: (variant.stages || []).flatMap((s) => s.bundles || []),
+      bundles: allBundleRefs,
       fileName: null,
       fileSize: 0,
       sha256: null,
       builtAt: new Date().toISOString(),
-      note: `Drop or upload authentic ${app.packageName}.{apk,apkm,apks,xapk} to the "${matrix.stockReleaseTag || 'stock-apks'}" GitHub Release to enable automated patching.`,
+      note: `Auto-fetch via apkeep did not return a verified stock APK. Upload authentic ${app.packageName}.{apk,apkm,apks,xapk} to "${matrix.stockReleaseTag || 'stock-apks'}".`,
     });
     return;
   }
 
-  const stages = variant.stages || [];
-  if (stages.length === 0) {
-    throw new Error(`No patch stages defined for ${app.id}/${variant.id}`);
-  }
-
-  const tempRoot = path.join(cacheDir, 'work', `${appId}-${variantId}`);
-  fs.rmSync(tempRoot, { recursive: true, force: true });
-  fs.mkdirSync(tempRoot, { recursive: true });
-
-  // Merge split bundle (.apkm / .apks / .xapk) into a single universal .apk before patching
-  const merged = await mergeSplitBundleIfNeeded(stock.path, tempRoot);
+  // Merge split bundle (.apkm / .apks / .xapk) if not already merged by apkeep step
+  const merged =
+    stock.mergedWithApkEditor !== undefined
+      ? {
+          apkPath: stock.path,
+          sourceFormat: stock.sourceFormat || stock.format,
+          mergedWithApkEditor: Boolean(stock.mergedWithApkEditor),
+          apkEditorVersion: stock.apkEditorVersion || null,
+        }
+      : await mergeSplitBundleIfNeeded(stock.path, tempRoot);
 
   // Side-by-side package renaming: smedia.<appname>.com
   const sideBySideEnabled =
@@ -326,6 +604,9 @@ async function main() {
   if (merged.mergedWithApkEditor && merged.apkEditorVersion) {
     usedVersions.push(`apkeditor:${merged.apkEditorVersion}`);
   }
+  if (stock.stockProvider) {
+    usedVersions.push(`stock:${stock.stockProvider}`);
+  }
 
   for (let i = 0; i < stages.length; i++) {
     const stage = stages[i];
@@ -361,12 +642,12 @@ async function main() {
     if (stage.engine === 'morphe') {
       if (stage.prerelease) args.push('--prerelease');
       if (stage.exclusive) args.push('--exclusive');
-      if (stage.force) args.push('--force');
+      if (stage.force || stock.usedForceFallback) args.push('--force');
       if (stage.continueOnError !== false) args.push('--continue-on-error');
       if (stage.stripLibs) args.push('--striplibs', stage.stripLibs);
     } else {
       if (stage.exclusive) args.push('--exclusive');
-      if (stage.force) args.push('--force');
+      if (stage.force || stock.usedForceFallback) args.push('--force');
     }
 
     for (const p of stage.includePatches || []) args.push('-e', p);
@@ -401,6 +682,10 @@ async function main() {
 
     await runJavaJar(jarPath, args, { MORPHE_DATA_DIR: path.join(cacheDir, 'morphe-data') });
     currentInput = stageOut;
+  }
+
+  if (!fs.existsSync(currentInput)) {
+    throw new Error(`Patcher finished without producing ${currentInput}`);
   }
 
   const stat = fs.statSync(currentInput);

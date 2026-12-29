@@ -66,6 +66,7 @@ jobs:
   build:
     needs: plan
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     if: ${{ needs.plan.outputs.matrix != '{"include":[]}' }}
     strategy:
       fail-fast: false
@@ -85,10 +86,13 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Restore cached patcher CLI & bundles
+      - name: Restore cached patcher CLI, tools & bundles
         uses: actions/cache@v4
         with:
-          path: pipeline/cache
+          path: |
+            pipeline/cache/engines
+            pipeline/cache/tools
+            pipeline/cache/bundles
           key: smedia-pipeline-cache-${{ runner.os }}-${{ hashFiles('pipeline/state.json', 'pipeline/build-matrix.json') }}
           restore-keys: smedia-pipeline-cache-${{ runner.os }}-
 
