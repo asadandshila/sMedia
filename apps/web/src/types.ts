@@ -23,6 +23,12 @@ export interface ManifestVariant {
   version: string;
   patcherVersion: string | null;
   patchedPackageName?: string | null;
+  sideBySide?: boolean;
+  appLabel?: string | null;
+  abis?: string[];
+  minSdk?: number | null;
+  targetSdk?: number | null;
+  signatureVerified?: boolean;
   sourceFormat?: string | null;
   mergedWithApkEditor?: boolean;
   bundles: string[];

@@ -194,6 +194,7 @@
       "name": "Reddit",
       "category": "Social",
       "description": "Ad-free Reddit feed with promoted posts removed, clean share links, screenshot popup disabled, and telemetry stripped. Auto-fetched & cert-verified by CI.",
+      "iconUrl": "https://play-lh.googleusercontent.com/8FVS0kvM60JwqZWRNzBIlwrZZxJa8vpli8IWaaTo8QXRe1PHmCNJ8UpWoXkGPV3jKEaTYOVAeYoisOnGJXY=s128-rw",
       "recommendedVersion": "2026.40.0",
       "stockSource": {
         "type": "stock-release-tag",
@@ -231,6 +232,7 @@
       "name": "X (Twitter)",
       "category": "Social",
       "description": "Hide promoted tweets, clean tracking links, unlock media downloads, and customize navigation tabs via Piko (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/IsLsCD4eLC2CYvlkgTI6Z5TROj0BJIBgUF7BZ5eliTzyyTjqG_mbofeG4kw2s7oG_JZMSi5ErLz_qsDi169C8w=s128-rw",
       "recommendedVersion": "12.53.0-prod.01",
       "stockSource": {
         "type": "stock-release-tag",
@@ -271,6 +273,7 @@
       "name": "Instagram",
       "category": "Social",
       "description": "Hide feed and Reels ads, strip tracking parameters, and clean up suggested posts via HushGram (Morphe, 221 patches).",
+      "iconUrl": "https://play-lh.googleusercontent.com/yHi59jmO_lVamcyJ1i3rM1_E8bAiAspShnGjjURq05ipQQSUksO3QVEsXTegRSqul038-4YNA7O644XAcx251Q=s128-rw",
       "recommendedVersion": "460.0.0.45.74",
       "stockSource": {
         "type": "stock-release-tag",
@@ -293,6 +296,125 @@
               "continueOnError": true,
               "stripLibs": "arm64-v8a",
               "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "facebook",
+      "packageName": "com.facebook.katana",
+      "patchedPackageName": "smedia.facebook.com",
+      "sideBySide": true,
+      "name": "Facebook",
+      "category": "Social",
+      "description": "Ad-free Facebook feed, hide Reels & suggested posts, strip tracking links, and media downloads via HushFacebook (Morphe, 140 patches).",
+      "iconUrl": "https://play-lh.googleusercontent.com/12KEJDhgk6oyE1VgmfCuFzFrQripZ_endElbvEhU1rZawQgV3RI-v3II8fDslI1sdC_WKBkmtxS3jxuIihk33Q=s128-rw",
+      "recommendedVersion": "591.1.0.61.56",
+      "stockSource": {
+        "type": "stock-release-tag",
+        "assetName": "com.facebook.katana.apk",
+        "autoFetch": true
+      },
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/meta-platforms-inc/facebook/",
+      "apkPureUrl": "https://apkpure.com/facebook/com.facebook.katana",
+      "variants": [
+        {
+          "id": "hushfacebook",
+          "label": "HushFacebook (Morphe)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Hide Feed & Reels Ads", "Hide Suggested Posts", "Sanitize Share Links", "Side-by-Side Install"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["SysAdminDoc/HushFacebook"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "clonePatch": "Clone install under another package name",
+              "cloneOptions": { "cloneAppName": "sMedia Facebook" },
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "messenger",
+      "packageName": "com.facebook.orca",
+      "patchedPackageName": "smedia.messenger.com",
+      "sideBySide": true,
+      "name": "Messenger",
+      "category": "Social",
+      "description": "Cleaner Messenger with ads removed, privacy & ghost tweaks, and tracking stripped via HushMessenger (Morphe, 173 patches).",
+      "iconUrl": "https://play-lh.googleusercontent.com/cuRpiGqvAMkcbAOibD-AKCBagAunUkspQUWC_jVZF2Hob_ODdmkefnZeqkofW1idFQHhgZgnLIjsqT-2v7JKBw=s128-rw",
+      "recommendedVersion": "591.1.0.72.94",
+      "stockSource": {
+        "type": "stock-release-tag",
+        "assetName": "com.facebook.orca.apk",
+        "autoFetch": true
+      },
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/meta-platforms-inc/messenger/",
+      "apkPureUrl": "https://apkpure.com/facebook-messenger/com.facebook.orca",
+      "variants": [
+        {
+          "id": "hushmessenger",
+          "label": "HushMessenger (Morphe)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Hide Inbox Ads", "Ghost Mode & Privacy", "Sanitize Share Links", "Side-by-Side Install"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["SysAdminDoc/HushMessenger"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "clonePatch": "Clone install under another package name",
+              "cloneOptions": { "cloneAppName": "sMedia Messenger", "cloneFacebookPackage": "smedia.facebook.com" },
+              "excludePatches": [],
+              "options": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "threads",
+      "packageName": "com.instagram.barcelona",
+      "patchedPackageName": "smedia.threads.com",
+      "sideBySide": true,
+      "name": "Threads",
+      "category": "Social",
+      "description": "Ad-free Threads feed with clean share links and media tweaks via HushThreads (Morphe, 51 patches).",
+      "iconUrl": "https://play-lh.googleusercontent.com/6PzXaP0KaRU4DifAfsXKbWNVA3JPrP9uklvEh5EDhzPRdPfHV4tzszhAavQa4bq0YGdbnphBucz9vEUXiu1Ebg=s128-rw",
+      "recommendedVersion": "460.0.0.49.74",
+      "stockSource": {
+        "type": "stock-release-tag",
+        "assetName": "com.instagram.barcelona.apk",
+        "autoFetch": true
+      },
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/instagram/threads-an-instagram-app/",
+      "apkPureUrl": "https://apkpure.com/threads-an-instagram-app/com.instagram.barcelona",
+      "variants": [
+        {
+          "id": "hushthreads",
+          "label": "HushThreads (Morphe)",
+          "patcher": "community",
+          "enabled": true,
+          "features": ["Hide Feed Ads", "Sanitize Share Links", "Media Tweaks", "Side-by-Side Install"],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": ["SysAdminDoc/HushThreads"],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "clonePatch": "Change package name",
               "excludePatches": [],
               "options": {}
             }
@@ -345,6 +467,7 @@
       "name": "Spotify",
       "category": "Music",
       "description": "Cleaner Spotify experience with theme tweaks, removed clutter, and unlocked playback options via Spicetify (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/IzQgYCcnCFCD08GR-3bdtcT8xzOvrNkC84avGT5CwTX2VIqmTmKKJcP_Cd4JoBOdmCMlTndlOzV6hrthg2fOWA=s128-rw",
       "recommendedVersion": "9.2.4.2644",
       "stockSource": {
         "type": "stock-release-tag",
@@ -382,6 +505,7 @@
       "name": "Twitch",
       "category": "Video",
       "description": "Block pre-roll and mid-roll stream ads, show deleted chat messages, and clean up clutter via Hoomans (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/ii5k3zcHiswGTgLkaQJDUm_nVBR_mo8u_M2M7oPWYuQWm8aviaSLd_ldf8PO_U1-lOdVLzZ6DARs_UxMG9sL=s128-rw",
       "recommendedVersion": "30.7.2",
       "stockSource": {
         "type": "stock-release-tag",
@@ -419,6 +543,7 @@
       "name": "Google Photos",
       "category": "Productivity",
       "description": "Restore Pixel spoofing features, unlimited backup tweaks, and GmsCore compatibility via Rushiforai (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/kErBTF4VcGwhtKbCr80Bs2R1lNZiYkHbKcf1i3ZF6dg_5LqDAlCI4wU-nzwvo7PAbxeBXM_tv1hc11gr4aIIW-Q=s128-rw",
       "recommendedVersion": "7.98.0.1007591100",
       "stockSource": {
         "type": "stock-release-tag",
@@ -456,6 +581,7 @@
       "name": "Duolingo",
       "category": "Productivity",
       "description": "Ad-free language lessons with fewer interruptions and UI tweaks via Hxreborn (Morphe).",
+      "iconUrl": "https://play-lh.googleusercontent.com/pqFmHbv3xch90DSVOb5yPXiTSzhRUNeKwayFQog3ljIBfvDGyUBAJv7wX1ympc5mE__G6Mult5pd4siYXsp4Bg=s128-rw",
       "recommendedVersion": "6.110.2",
       "stockSource": {
         "type": "stock-release-tag",

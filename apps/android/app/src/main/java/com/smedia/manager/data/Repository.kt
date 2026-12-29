@@ -179,6 +179,10 @@ object SMediaRepository {
                         v.optJSONArray("features")?.let { fa ->
                             for (k in 0 until fa.length()) feats.add(fa.optString(k))
                         }
+                        val vAbis = mutableListOf<String>()
+                        v.optJSONArray("abis")?.let { aa ->
+                            for (k in 0 until aa.length()) vAbis.add(aa.optString(k))
+                        }
                         variants.add(
                             ManifestVariant(
                                 id = v.optString("id"),
@@ -192,16 +196,26 @@ object SMediaRepository {
                                 sha256 = v.optString("sha256").takeIf { it.isNotBlank() && it != "null" },
                                 downloadUrl = v.optString("downloadUrl").takeIf { it.isNotBlank() && it != "null" },
                                 builtAt = v.optString("builtAt").takeIf { it.isNotBlank() && it != "null" },
+                                patchedPackageName = v.optString("patchedPackageName").takeIf { it.isNotBlank() && it != "null" },
+                                sideBySide = v.optBoolean("sideBySide", isSideBySide),
+                                abis = vAbis,
+                                signatureVerified = v.optBoolean("signatureVerified", false),
                             )
                         )
                     }
                 }
+                val resolvedPatched = variants.firstOrNull { it.status == "ready" }?.patchedPackageName ?: patchedPkg
+                val installedPatched = sequenceOf(
+                    resolvedPatched,
+                    patchedPkg,
+                    if (patchedPkg != null && !patchedPkg.startsWith("app.morphe.")) "app.morphe.$patchedPkg" else null,
+                ).filterNotNull().filter { it != pkg }.mapNotNull { getInstalledVersion(context, it) }.firstOrNull()
                 apps.add(
                     StoreApp(
                         id = a.optString("id"),
                         packageName = pkg,
-                        patchedPackageName = patchedPkg,
-                        sideBySide = isSideBySide,
+                        patchedPackageName = resolvedPatched,
+                        sideBySide = resolvedPatched != null && resolvedPatched != pkg,
                         name = a.optString("name"),
                         category = a.optString("category"),
                         description = a.optString("description"),
@@ -211,7 +225,7 @@ object SMediaRepository {
                         apkPureUrl = a.optString("apkPureUrl", "https://apkpure.com/search?q=$pkg"),
                         variants = variants,
                         installedVersion = getInstalledVersion(context, pkg),
-                        patchedInstalledVersion = if (patchedPkg != null && patchedPkg != pkg) getInstalledVersion(context, patchedPkg) else null,
+                        patchedInstalledVersion = installedPatched,
                     )
                 )
             }
@@ -237,7 +251,7 @@ object SMediaRepository {
         }
         val clientsObj = root.optJSONObject("clients")?.let { c ->
             ClientReleaseInfo(
-                version = c.optString("version", "2.4.0").removePrefix("v"),
+                version = c.optString("version", "2.5.0").removePrefix("v"),
                 androidApkUrl = c.optString("androidApkUrl").takeIf { it.isNotBlank() && it != "null" },
                 releaseUrl = c.optString("releaseUrl").takeIf { it.isNotBlank() && it != "null" },
             )

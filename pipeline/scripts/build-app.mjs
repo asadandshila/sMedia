@@ -147,19 +147,108 @@ async function ensureApkeep() {
   return { binPath: dest, version: rel.tag };
 }
 
-function findApkSigner() {
-  const sdkRoot = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || '';
-  if (sdkRoot) {
+function findSdkBuildTool(toolBaseName) {
+  const candidates = [
+    process.env.ANDROID_HOME,
+    process.env.ANDROID_SDK_ROOT,
+    '/usr/local/lib/android/sdk',
+  ].filter(Boolean);
+  for (const sdkRoot of candidates) {
     const btDir = path.join(sdkRoot, 'build-tools');
-    if (fs.existsSync(btDir)) {
-      const vers = fs.readdirSync(btDir).sort().reverse();
-      for (const v of vers) {
-        const cand = path.join(btDir, v, process.platform === 'win32' ? 'apksigner.bat' : 'apksigner');
+    if (!fs.existsSync(btDir)) continue;
+    const vers = fs.readdirSync(btDir).sort().reverse();
+    for (const v of vers) {
+      for (const ext of process.platform === 'win32' ? ['.bat', '.exe', ''] : ['']) {
+        const cand = path.join(btDir, v, `${toolBaseName}${ext}`);
         if (fs.existsSync(cand)) return cand;
       }
     }
   }
   return null;
+}
+
+function findApkSigner() {
+  return findSdkBuildTool('apksigner');
+}
+
+function listApkAbis(apkPath) {
+  const aapt2 = findSdkBuildTool('aapt2');
+  if (aapt2) {
+    try {
+      const out = execFileSync(aapt2, ['dump', 'badging', apkPath], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      const m = out.match(/native-code:\s*(.+)/);
+      if (m) {
+        return Array.from(m[1].matchAll(/'([^']+)'/g)).map((x) => x[1]);
+      }
+      return [];
+    } catch {
+      // Fallback to unzip below
+    }
+  }
+  try {
+    const list = execFileSync('unzip', ['-Z1', apkPath], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const set = new Set();
+    for (const line of list.split(/\r?\n/)) {
+      const m = line.match(/^lib\/([^/]+)\//);
+      if (m) set.add(m[1]);
+    }
+    return Array.from(set);
+  } catch {
+    return [];
+  }
+}
+
+function inspectBuiltApk(apkPath) {
+  const info = {
+    packageName: null,
+    versionName: null,
+    appLabel: null,
+    minSdk: null,
+    targetSdk: null,
+    abis: listApkAbis(apkPath),
+    signatureVerified: false,
+  };
+  const aapt2 = findSdkBuildTool('aapt2');
+  if (aapt2) {
+    try {
+      const out = execFileSync(aapt2, ['dump', 'badging', apkPath], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      const pkgM = out.match(/package:\s+name='([^']+)'[^\n]*versionName='([^']+)'/);
+      if (pkgM) {
+        info.packageName = pkgM[1];
+        info.versionName = pkgM[2];
+      }
+      const minM = out.match(/minSdkVersion:'(\d+)'|sdkVersion:'(\d+)'/);
+      if (minM) info.minSdk = Number(minM[1] || minM[2]);
+      const tgtM = out.match(/targetSdkVersion:'(\d+)'/);
+      if (tgtM) info.targetSdk = Number(tgtM[1]);
+      const lblM = out.match(/application-label:'([^']+)'/);
+      if (lblM) info.appLabel = lblM[1];
+    } catch (err) {
+      console.warn(`aapt2 badging warning: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  const apksigner = findApkSigner();
+  if (apksigner) {
+    try {
+      execFileSync(apksigner, ['verify', apkPath], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      info.signatureVerified = true;
+    } catch (err) {
+      throw new Error(`Built APK failed apksigner verification: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  return info;
 }
 
 /**
@@ -387,6 +476,7 @@ async function autoFetchViaApkeep(compat, workDir) {
   // Final fallback: latest available (patched with --force when allowed)
   candidates.push(null);
 
+  let fallbackCandidate = null;
   for (const ver of candidates) {
     fs.rmSync(dlDir, { recursive: true, force: true });
     fs.mkdirSync(dlDir, { recursive: true });
@@ -435,23 +525,36 @@ async function autoFetchViaApkeep(compat, workDir) {
       console.log(`Verified official publisher certificate SHA-256: ${sigCheck.fingerprint}`);
     }
 
+    const abis = listApkAbis(mergedInfo.apkPath);
+    console.log(`Stock ABIs for ${appSpec}: ${abis.join(', ') || 'universal/none'}`);
+
     const stableCopy = path.join(cacheDir, 'stock', `${app.packageName}-${ver || 'latest'}.apk`);
     fs.mkdirSync(path.dirname(stableCopy), { recursive: true });
     fs.copyFileSync(mergedInfo.apkPath, stableCopy);
 
-    return {
+    const resultObj = {
       path: stableCopy,
       version: ver || 'latest',
       format: 'apk',
       sourceFormat: ext,
+      abis,
       mergedWithApkEditor: mergedInfo.mergedWithApkEditor,
       apkEditorVersion: mergedInfo.apkEditorVersion,
       stockProvider: `apkeep-apkpure${sigCheck.checked ? '-sig-verified' : ''}`,
       usedForceFallback: ver === null,
     };
+
+    // Prefer arm64-v8a for modern 64-bit Android phones (Pixel 7+/S24+); keep 32-bit as fallback only
+    if (abis.length > 0 && !abis.includes('arm64-v8a')) {
+      console.warn(`Skipping ${appSpec} for now (missing arm64-v8a; got ${abis.join(', ')}). Trying next candidate...`);
+      if (!fallbackCandidate) fallbackCandidate = resultObj;
+      continue;
+    }
+
+    return resultObj;
   }
 
-  return null;
+  return fallbackCandidate;
 }
 
 async function acquireStockApk(compat, workDir) {
@@ -691,7 +794,8 @@ async function main() {
       if (stage.exclusive || hasPrefixFilter) args.push('--exclusive');
       if (stage.force || stock.usedForceFallback) args.push('--force');
       if (stage.continueOnError !== false) args.push('--continue-on-error');
-      if (stage.stripLibs) args.push('--striplibs', stage.stripLibs);
+      const stockHasArm64 = !Array.isArray(stock.abis) || stock.abis.length === 0 || stock.abis.includes('arm64-v8a');
+      if (stage.stripLibs && stockHasArm64) args.push('--striplibs', stage.stripLibs);
     } else {
       if (stage.exclusive || hasPrefixFilter) args.push('--exclusive');
       if (stage.force || stock.usedForceFallback) args.push('--force');
@@ -759,23 +863,35 @@ async function main() {
 
   const stat = fs.statSync(currentInput);
   const sha256 = await computeSha256(currentInput);
+  const builtInfo = inspectBuiltApk(currentInput);
+  const finalPackageName = builtInfo.packageName || targetPackageName;
+  const finalVersion = builtInfo.versionName || stock.version;
+  const isActuallySideBySide = finalPackageName !== app.packageName;
+  console.log(
+    `Built APK verified: pkg=${finalPackageName} ver=${finalVersion} label=${builtInfo.appLabel || app.name} abis=[${builtInfo.abis.join(',')}] minSdk=${builtInfo.minSdk} targetSdk=${builtInfo.targetSdk} sigVerified=${builtInfo.signatureVerified}`
+  );
 
   writeMeta({
     appId: app.id,
     packageName: app.packageName,
     originalPackageName: app.packageName,
-    patchedPackageName: targetPackageName,
-    sideBySide: sideBySideEnabled && targetPackageName !== app.packageName,
+    patchedPackageName: finalPackageName,
+    sideBySide: isActuallySideBySide,
     appName: app.name,
+    appLabel: builtInfo.appLabel || app.name,
     category: app.category,
     variantId: variant.id,
     variantLabel: variant.label,
     patcher: variant.patcher,
     status: 'ready',
-    version: stock.version,
+    version: finalVersion,
     patcherVersion: usedVersions.join(', '),
     sourceFormat: merged.sourceFormat,
     mergedWithApkEditor: merged.mergedWithApkEditor,
+    abis: builtInfo.abis,
+    minSdk: builtInfo.minSdk,
+    targetSdk: builtInfo.targetSdk,
+    signatureVerified: builtInfo.signatureVerified,
     bundles: usedBundles,
     fileName: path.basename(currentInput),
     fileSize: stat.size,

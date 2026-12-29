@@ -47,6 +47,7 @@ import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val incomingUriState = mutableStateOf<Uri?>(null)
+    private val installDoneTick = mutableIntStateOf(0)
 
     private val installResultReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -64,10 +65,12 @@ class MainActivity : ComponentActivity() {
                 }
                 android.content.pm.PackageInstaller.STATUS_SUCCESS -> {
                     Toast.makeText(context, "Installed successfully!", Toast.LENGTH_SHORT).show()
+                    installDoneTick.intValue++
                 }
                 else -> {
                     val msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Cancelled or failed"
                     Toast.makeText(context, "Install: $msg", Toast.LENGTH_LONG).show()
+                    installDoneTick.intValue++
                 }
             }
         }
@@ -111,7 +114,8 @@ class MainActivity : ComponentActivity() {
                         SMediaRepository.setDarkTheme(this, darkTheme)
                     },
                     incomingUri = incomingUriState.value,
-                    onConsumeIncomingUri = { incomingUriState.value = null }
+                    onConsumeIncomingUri = { incomingUriState.value = null },
+                    installDoneTick = installDoneTick.intValue
                 )
             }
         }
@@ -165,6 +169,7 @@ private fun SMediaStandaloneApp(
     onToggleTheme: () -> Unit,
     incomingUri: Uri?,
     onConsumeIncomingUri: () -> Unit,
+    installDoneTick: Int,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -178,6 +183,9 @@ private fun SMediaStandaloneApp(
     var progressMap by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var pendingBundle by remember { mutableStateOf<LocalBundleInfo?>(null) }
     var installingBundle by remember { mutableStateOf(false) }
+    var canInstallUnknown by remember { mutableStateOf(SplitApkInstaller.canInstallPackages(context)) }
+    var installQueue by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
+    var queueActive by remember { mutableStateOf(false) }
 
     fun inspectAndShow(uri: Uri?, file: File? = null) {
         scope.launch {
@@ -199,6 +207,7 @@ private fun SMediaStandaloneApp(
 
     fun refreshFeed(force: Boolean = true) {
         loadingFeed = true
+        canInstallUnknown = SplitApkInstaller.canInstallPackages(context)
         scope.launch {
             try {
                 feed = SMediaRepository.loadFeed(context, force)
@@ -226,7 +235,15 @@ private fun SMediaStandaloneApp(
         }
     }
 
-    fun downloadAndInstall(key: String, url: String, fileName: String) {
+    fun downloadAndInstall(key: String, url: String, fileName: String, autoCommit: Boolean = true) {
+        canInstallUnknown = SplitApkInstaller.canInstallPackages(context)
+        if (!canInstallUnknown) {
+            Toast.makeText(context, "Enable 'Install unknown apps' for sMedia, then tap Install again.", Toast.LENGTH_LONG).show()
+            SplitApkInstaller.openInstallPermissionSettings(context)
+            queueActive = false
+            installQueue = emptyList()
+            return
+        }
         scope.launch {
             try {
                 progressMap = progressMap + (key to 1)
@@ -234,13 +251,61 @@ private fun SMediaStandaloneApp(
                     progressMap = progressMap + (key to pct)
                 }
                 progressMap = progressMap - key
-                inspectAndShow(null, apkFile)
+                val info = SplitApkInstaller.inspect(context, null, apkFile)
+                if (autoCommit) {
+                    val res = SplitApkInstaller.installBundle(context, info)
+                    res.onSuccess {
+                        Toast.makeText(context, "Installing $fileName...", Toast.LENGTH_SHORT).show()
+                    }.onFailure {
+                        Toast.makeText(context, "Install error: ${it.message}", Toast.LENGTH_LONG).show()
+                        pendingBundle = info
+                    }
+                } else {
+                    pendingBundle = info
+                }
             } catch (e: Exception) {
                 progressMap = progressMap - key
-                Toast.makeText(context, "Could not auto-fetch link directly. Opening in browser...", Toast.LENGTH_LONG).show()
-                openUrl(context, url)
+                Toast.makeText(context, "Download failed: ${e.message}", Toast.LENGTH_LONG).show()
+                if (queueActive && installQueue.isNotEmpty()) {
+                    installQueue = installQueue.drop(1)
+                }
             }
         }
+    }
+
+    // Advance auto-install queue whenever Android finishes an install session
+    LaunchedEffect(installDoneTick) {
+        if (installDoneTick > 0) {
+            refreshFeed(false)
+            if (queueActive && installQueue.isNotEmpty()) {
+                val nextQueue = installQueue.drop(1)
+                installQueue = nextQueue
+                val nextItem = nextQueue.firstOrNull()
+                if (nextItem != null) {
+                    downloadAndInstall(nextItem.first, nextItem.second, nextItem.third, autoCommit = true)
+                } else {
+                    queueActive = false
+                    Toast.makeText(context, "Auto-install queue complete!", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    fun startAutoInstallQueue(items: List<Triple<String, String, String>>) {
+        if (items.isEmpty()) {
+            Toast.makeText(context, "All ready common apps are already installed!", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!SplitApkInstaller.canInstallPackages(context)) {
+            Toast.makeText(context, "Allow 'Install unknown apps' for sMedia first.", Toast.LENGTH_LONG).show()
+            SplitApkInstaller.openInstallPermissionSettings(context)
+            return
+        }
+        installQueue = items
+        queueActive = true
+        val first = items.first()
+        Toast.makeText(context, "Starting auto-install queue (${items.size} apps)...", Toast.LENGTH_SHORT).show()
+        downloadAndInstall(first.first, first.second, first.third, autoCommit = true)
     }
 
     LaunchedEffect(Unit) {
@@ -309,6 +374,19 @@ private fun SMediaStandaloneApp(
                     catalogData = catalogData,
                     loading = loadingFeed,
                     progressMap = progressMap,
+                    canInstallUnknown = canInstallUnknown,
+                    queueSize = if (queueActive) installQueue.size else 0,
+                    onRequestInstallPermission = { SplitApkInstaller.openInstallPermissionSettings(context) },
+                    onStartAutoQueue = ::startAutoInstallQueue,
+                    onCancelQueue = {
+                        queueActive = false
+                        installQueue = emptyList()
+                    },
+                    onOpenInstalledApp = { pkg ->
+                        val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+                        if (launch != null) context.startActivity(launch)
+                        else Toast.makeText(context, "Cannot launch $pkg", Toast.LENGTH_SHORT).show()
+                    },
                     onPickBundle = { localPicker.launch(arrayOf("*/*")) },
                     onLoadLink = { url ->
                         val clean = url.trim()
@@ -316,13 +394,13 @@ private fun SMediaStandaloneApp(
                             clean.contains("/releases/download/")
                         if (isDirect) {
                             val name = clean.substringAfterLast('/').substringBefore('?').ifBlank { "bundle.apk" }
-                            downloadAndInstall("link-autoload", clean, name)
+                            downloadAndInstall("link-autoload", clean, name, autoCommit = true)
                         } else {
                             Toast.makeText(context, "Opening store page in browser — share/open the saved bundle with sMedia!", Toast.LENGTH_LONG).show()
                             openUrl(context, clean)
                         }
                     },
-                    onDownloadInstall = ::downloadAndInstall,
+                    onDownloadInstall = { k, u, n -> downloadAndInstall(k, u, n, autoCommit = true) },
                     onOpenUrl = { openUrl(context, it) }
                 )
 
@@ -356,7 +434,7 @@ private fun SMediaStandaloneApp(
                     onCheckUpdates = {
                         refreshFeed(true)
                         val latest = feed?.clients?.version
-                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.4.0", latest)) {
+                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.5.0", latest)) {
                             "Update available: sMedia v$latest"
                         } else {
                             "Checking latest sMedia release..."
@@ -438,6 +516,12 @@ private fun AppsScreen(
     catalogData: FullCatalogData?,
     loading: Boolean,
     progressMap: Map<String, Int>,
+    canInstallUnknown: Boolean,
+    queueSize: Int,
+    onRequestInstallPermission: () -> Unit,
+    onStartAutoQueue: (List<Triple<String, String, String>>) -> Unit,
+    onCancelQueue: () -> Unit,
+    onOpenInstalledApp: (String) -> Unit,
     onPickBundle: () -> Unit,
     onLoadLink: (String) -> Unit,
     onDownloadInstall: (String, String, String) -> Unit,
@@ -482,6 +566,74 @@ private fun AppsScreen(
     val remaining = (apps.size - visibleApps.size).coerceAtLeast(0)
 
     Column(modifier = Modifier.fillMaxSize()) {
+        // Permission banner + One-tap Auto-Install All Common Apps Card
+        val missingReady = remember(feed) {
+            val all = feed?.apps ?: emptyList()
+            val ordered = all.sortedBy { if (it.id == "morphe-microg") 0 else if (it.category == "Companions") 1 else 2 }
+            ordered.mapNotNull { app ->
+                val v = app.variants.firstOrNull { it.status == "ready" && !it.downloadUrl.isNullOrBlank() } ?: return@mapNotNull null
+                val alreadyInstalled = if (app.sideBySide && app.category != "Companions") app.isPatchedInstalled else app.isInstalled
+                if (alreadyInstalled) null else Triple("${app.id}:${v.id}", v.downloadUrl!!, v.fileName ?: "sMedia-${app.id}.apk")
+            }
+        }
+        if (!canInstallUnknown) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Enable 'Install unknown apps' for automatic 1-tap installs",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = onRequestInstallPermission, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                        Text("Allow", fontSize = 11.sp)
+                    }
+                }
+            }
+        } else if (queueSize > 0 || missingReady.isNotEmpty()) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (queueSize > 0) "Auto-installing queue ($queueSize left)..."
+                        else "${missingReady.size} ready common app(s) not installed yet",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    if (queueSize > 0) {
+                        OutlinedButton(onClick = onCancelQueue, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                            Text("Stop", fontSize = 11.sp)
+                        }
+                    } else {
+                        Button(onClick = { onStartAutoQueue(missingReady) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Auto-Install All", fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+
         // Inline Drop / Pick Bundle + Link Auto-Load Card
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -703,16 +855,33 @@ private fun AppsScreen(
 
                                     if (pct != null) {
                                         LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
-                                        Text("Downloading APK $pct%...", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                                        Text("Downloading & auto-installing $pct%...", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                                     } else if (isReady) {
-                                        Button(
-                                            onClick = {
-                                                onDownloadInstall(key, chosen.downloadUrl!!, chosen.fileName ?: "sMedia-${app.id}.apk")
+                                        val targetPkgToOpen = if (app.sideBySide && !app.patchedPackageName.isNullOrBlank()) app.patchedPackageName else app.packageName
+                                        val installedVer = if (app.sideBySide && app.category != "Companions") app.patchedInstalledVersion else app.installedVersion
+                                        val isUpToDate = installedVer != null && !SMediaRepository.isNewerVersion(installedVer, chosen.version)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Button(
+                                                onClick = {
+                                                    onDownloadInstall(key, chosen.downloadUrl!!, chosen.fileName ?: "sMedia-${app.id}.apk")
+                                                }
+                                            ) {
+                                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    when {
+                                                        installedVer != null && !isUpToDate -> "Update v${chosen.version.removePrefix("v")}"
+                                                        installedVer != null -> "Reinstall v${chosen.version.removePrefix("v")}"
+                                                        else -> "Install v${chosen.version.removePrefix("v")}"
+                                                    },
+                                                    fontSize = 12.sp
+                                                )
                                             }
-                                        ) {
-                                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("Install v${chosen.version.removePrefix("v")}", fontSize = 12.sp)
+                                            if (installedVer != null) {
+                                                OutlinedButton(onClick = { onOpenInstalledApp(targetPkgToOpen) }) {
+                                                    Text("Open", fontSize = 12.sp)
+                                                }
+                                            }
                                         }
                                     } else {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -863,7 +1032,7 @@ private fun SettingsScreen(
     var repo by remember { mutableStateOf(SMediaRepository.getGithubRepo(context)) }
     var manifestUrl by remember { mutableStateOf(SMediaRepository.getManifestUrl(context)) }
     var token by remember { mutableStateOf(SMediaRepository.getGithubToken(context)) }
-    val currentVer = "2.4.0"
+    val currentVer = "2.5.0"
     val latestClient = feed?.clients
     val updateAvailable = latestClient != null && SMediaRepository.isNewerVersion(currentVer, latestClient.version)
 

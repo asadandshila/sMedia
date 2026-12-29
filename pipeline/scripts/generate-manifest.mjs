@@ -110,6 +110,12 @@ const appsOut = matrix.apps.map((app) => {
         version: ciMeta.version || app.recommendedVersion || 'latest',
         patcherVersion: ciMeta.patcherVersion || null,
         patchedPackageName: ciMeta.patchedPackageName || appPatchedPkg,
+        sideBySide: ciMeta.sideBySide !== undefined ? Boolean(ciMeta.sideBySide) : (ciMeta.patchedPackageName || appPatchedPkg) !== app.packageName,
+        appLabel: ciMeta.appLabel || null,
+        abis: Array.isArray(ciMeta.abis) ? ciMeta.abis : [],
+        minSdk: ciMeta.minSdk || null,
+        targetSdk: ciMeta.targetSdk || null,
+        signatureVerified: Boolean(ciMeta.signatureVerified),
         bundles: ciMeta.bundles || [],
         fileName: ciMeta.fileName || null,
         fileSize: ciMeta.fileSize || 0,
@@ -196,11 +202,18 @@ const appsOut = matrix.apps.map((app) => {
     };
   });
 
+  const firstReadyVariant = variantsOut.find((v) => v.status === 'ready');
+  const resolvedPatchedPkg = firstReadyVariant?.patchedPackageName || appPatchedPkg;
+  const resolvedSideBySide =
+    firstReadyVariant?.sideBySide !== undefined
+      ? Boolean(firstReadyVariant.sideBySide)
+      : !isCompanion && resolvedPatchedPkg !== app.packageName;
+
   return {
     id: app.id,
     packageName: app.packageName,
-    patchedPackageName: appPatchedPkg,
-    sideBySide: !isCompanion,
+    patchedPackageName: resolvedPatchedPkg,
+    sideBySide: resolvedSideBySide,
     name: app.name,
     category: app.category,
     description: app.description,

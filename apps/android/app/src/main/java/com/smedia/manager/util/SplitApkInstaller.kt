@@ -7,6 +7,7 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
+import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -28,6 +29,24 @@ data class LocalBundleInfo(
 
 object SplitApkInstaller {
     const val ACTION_INSTALL_RESULT = "com.smedia.manager.INSTALL_RESULT"
+
+    fun canInstallPackages(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    }
+
+    fun openInstallPermissionSettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+    }
 
     fun resolveDisplayName(context: Context, uri: Uri): String {
         return try {
@@ -124,8 +143,14 @@ object SplitApkInstaller {
             try {
                 val installer = context.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                if (info.packageName.isNotBlank() && info.packageName != "unknown.package") {
+                    params.setAppPackageName(info.packageName)
+                }
+                if (info.file != null && info.file.length() > 0L) {
+                    params.setSize(info.file.length())
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+                    params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 }
                 val sessionId = installer.createSession(params)
                 val session = installer.openSession(sessionId)

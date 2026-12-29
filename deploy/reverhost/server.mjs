@@ -37,7 +37,7 @@ const server = http.createServer((req, res) => {
       JSON.stringify({
         status: 'ok',
         app: 'sMedia',
-        version: '2.4.0',
+        version: '2.5.0',
         repo: 'asadandshila/sMedia',
       })
     );
@@ -95,5 +95,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`sMedia Web Store v2.4.0 listening on http://${HOST}:${PORT}`);
+  console.log(`sMedia Web Store v2.5.0 listening on http://${HOST}:${PORT}`);
 });

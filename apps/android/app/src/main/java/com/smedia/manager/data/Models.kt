@@ -12,6 +12,10 @@ data class ManifestVariant(
     val sha256: String?,
     val downloadUrl: String?,
     val builtAt: String?,
+    val patchedPackageName: String? = null,
+    val sideBySide: Boolean = true,
+    val abis: List<String> = emptyList(),
+    val signatureVerified: Boolean = false,
 )
 
 data class StoreApp(

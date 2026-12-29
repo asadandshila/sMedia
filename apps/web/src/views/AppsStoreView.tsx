@@ -597,11 +597,15 @@ export function AppsStoreView({
                         <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
                           {app.packageName}
                         </div>
-                        {app.sideBySide && app.patchedPackageName && app.patchedPackageName !== app.packageName && (
+                        {app.sideBySide && app.patchedPackageName && app.patchedPackageName !== app.packageName ? (
                           <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--accent-emerald-bright)' }}>
                             Side-by-side: {app.patchedPackageName}
                           </div>
-                        )}
+                        ) : app.category !== 'Companions' && isReady && !app.sideBySide ? (
+                          <div className="text-[11px] truncate mt-0.5" style={{ color: 'var(--accent-amber)' }}>
+                            Replaces original ({app.packageName}) — uninstall stock first
+                          </div>
+                        ) : null}
                       </div>
                     </div>
 
@@ -646,6 +650,14 @@ export function AppsStoreView({
                     <div className="flex items-center gap-3 text-[11px] flex-wrap" style={{ color: 'var(--text-muted)' }}>
                       <span style={{ color: badge.fg, fontWeight: 600 }}>{badge.label}</span>
                       <span className="font-mono">v{variant.version.replace(/^v/, '')}</span>
+                      {variant.abis && variant.abis.length > 0 && (
+                        <span className="font-mono px-1.5 py-0.5 rounded" style={{ background: 'var(--bg-raised)', color: variant.abis.includes('arm64-v8a') ? 'var(--accent-emerald-bright)' : 'var(--accent-amber)' }}>
+                          {variant.abis.join(', ')}
+                        </span>
+                      )}
+                      {variant.signatureVerified && (
+                        <span style={{ color: 'var(--accent-emerald-bright)' }}>✓ Signed</span>
+                      )}
                       {item.catalogMeta && <span>{item.catalogMeta.bc} community bundles</span>}
                       {variant.fileSize > 0 && <span>{formatBytes(variant.fileSize)}</span>}
                       {variant.builtAt && <span>{formatRelativeTime(variant.builtAt)}</span>}
