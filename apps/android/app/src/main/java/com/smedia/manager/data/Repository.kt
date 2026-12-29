@@ -237,7 +237,7 @@ object SMediaRepository {
         }
         val clientsObj = root.optJSONObject("clients")?.let { c ->
             ClientReleaseInfo(
-                version = c.optString("version", "2.3.0").removePrefix("v"),
+                version = c.optString("version", "2.4.0").removePrefix("v"),
                 androidApkUrl = c.optString("androidApkUrl").takeIf { it.isNotBlank() && it != "null" },
                 releaseUrl = c.optString("releaseUrl").takeIf { it.isNotBlank() && it != "null" },
             )
@@ -349,8 +349,129 @@ object SMediaRepository {
         )
     }
 
+    suspend fun loadFullCatalog(context: Context, forceRefresh: Boolean = false): FullCatalogData =
+        withContext(Dispatchers.IO) {
+            val repo = getGithubRepo(context)
+            val cacheFile = File(context.cacheDir, "smedia-apps-catalog-v2.json")
+            val candidates = mutableListOf<String>()
+            if (repo.isNotBlank() && repo.contains("/") && !repo.contains("YOUR_GITHUB_USERNAME")) {
+                candidates.add("https://raw.githubusercontent.com/$repo/main/apps/web/public/apps-catalog.json")
+            }
+            candidates.add("https://smedia-b1a24b0e.reverhost.com/apps-catalog.json")
+            candidates.add("https://asadandshila.github.io/sMedia/apps-catalog.json")
+
+            var raw: String? = null
+            if (!forceRefresh && cacheFile.exists() && cacheFile.length() > 10_000 &&
+                System.currentTimeMillis() - cacheFile.lastModified() < 30 * 60 * 1000
+            ) {
+                raw = cacheFile.readText(Charsets.UTF_8)
+            }
+            if (raw == null) {
+                for (url in candidates) {
+                    try {
+                        val dl = httpGetString(url, 25000)
+                        if (dl.contains("\"apps\"") && dl.length > 10_000) {
+                            cacheFile.writeText(dl, Charsets.UTF_8)
+                            raw = dl
+                            break
+                        }
+                    } catch (_: Exception) {
+                        // Try next source
+                    }
+                }
+            }
+            if (raw == null && cacheFile.exists() && cacheFile.length() > 10_000) {
+                raw = cacheFile.readText(Charsets.UTF_8)
+            }
+            if (raw == null) {
+                return@withContext FullCatalogData(emptyList(), emptyList(), emptyList())
+            }
+
+            val root = JSONObject(raw)
+            val cats = mutableListOf<String>()
+            root.optJSONArray("categories")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i)
+                    val name = obj?.optString("name") ?: continue
+                    if (name.isNotBlank()) cats.add(name)
+                }
+            }
+
+            val apps = mutableListOf<StoreApp>()
+            root.optJSONArray("apps")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val a = arr.optJSONObject(i) ?: continue
+                    val pkg = a.optString("p")
+                    if (pkg.isBlank()) continue
+                    val name = a.optString("n", pkg)
+                    val sbs = a.optString("sp").takeIf { it.isNotBlank() }
+                    val cat = a.optString("c", "Other")
+                    val icon = a.optString("i").takeIf { it.isNotBlank() }
+                    val ver = a.optString("v").takeIf { it.isNotBlank() }
+                    val bc = a.optInt("bc", 0)
+                    val pc = a.optInt("pc", 0)
+                    val feat = a.optInt("f", 0) == 1
+                    val ins = a.optLong("ins", 0L)
+                    val topBundles = mutableListOf<String>()
+                    a.optJSONArray("b")?.let { ba ->
+                        for (j in 0 until minOf(ba.length(), 4)) {
+                            val bo = ba.optJSONObject(j) ?: continue
+                            val bn = bo.optString("n").ifBlank { bo.optString("r") }
+                            if (bn.isNotBlank()) topBundles.add(bn)
+                        }
+                    }
+                    apps.add(
+                        StoreApp(
+                            id = "cat-$pkg",
+                            packageName = pkg,
+                            patchedPackageName = sbs,
+                            sideBySide = sbs != null && sbs != pkg,
+                            name = name,
+                            category = cat,
+                            description = "$bc patch bundle(s) • $pc patches",
+                            iconUrl = icon,
+                            recommendedVersion = ver,
+                            apkMirrorUrl = "https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=$pkg",
+                            apkPureUrl = "https://apkpure.com/search?q=$pkg",
+                            variants = emptyList(),
+                            bundleCount = bc,
+                            patchCount = pc,
+                            isFeatured = feat,
+                            isCatalogOnly = true,
+                            topBundles = topBundles,
+                            installs = ins,
+                        )
+                    )
+                }
+            }
+
+            val bundles = mutableListOf<CommunityBundleItem>()
+            root.optJSONArray("bundles")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val b = arr.optJSONObject(i) ?: continue
+                    val bRepo = b.optString("r")
+                    if (bRepo.isBlank()) continue
+                    bundles.add(
+                        CommunityBundleItem(
+                            repo = bRepo,
+                            name = b.optString("n", bRepo.substringAfter('/')),
+                            description = b.optString("d", ""),
+                            patchCount = b.optInt("pc", 0),
+                            stars = b.optInt("s", 0),
+                            isOfficial = b.optInt("o", 0) == 1,
+                        )
+                    )
+                }
+            }
+
+            FullCatalogData(apps = apps, bundles = bundles, categories = cats)
+        }
+
     suspend fun fetchCommunityBundles(context: Context): List<CommunityBundleItem> =
         withContext(Dispatchers.IO) {
+            val catalog = try { loadFullCatalog(context, false) } catch (_: Exception) { FullCatalogData(emptyList(), emptyList(), emptyList()) }
+            if (catalog.bundles.isNotEmpty()) return@withContext catalog.bundles
+
             val cacheFile = File(context.cacheDir, "morphe-bundles-v2.json")
             val raw = if (cacheFile.exists() && cacheFile.length() > 1000 && System.currentTimeMillis() - cacheFile.lastModified() < 30 * 60 * 1000) {
                 cacheFile.readText(Charsets.UTF_8)
@@ -379,7 +500,7 @@ object SMediaRepository {
                 )
             }
             out.sortWith(compareByDescending<CommunityBundleItem> { it.isOfficial }.thenByDescending { it.stars })
-            out.take(200)
+            out
         }
 
     suspend fun triggerGithubBuild(context: Context): String = withContext(Dispatchers.IO) {

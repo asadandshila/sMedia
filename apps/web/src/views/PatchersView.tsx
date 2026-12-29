@@ -11,6 +11,8 @@ interface PatchersViewProps {
   onAddToMerger: (prefill: MergerPrefill) => void;
 }
 
+const BUNDLE_PAGE_SIZE = 60;
+
 export function PatchersView({
   manifest,
   bundles,
@@ -20,8 +22,9 @@ export function PatchersView({
 }: PatchersViewProps) {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'stars' | 'patches' | 'updated'>('stars');
+  const [visibleCount, setVisibleCount] = useState(BUNDLE_PAGE_SIZE);
 
-  const filtered = bundles
+  const matching = bundles
     .filter((b) => {
       if (!q.trim()) return true;
       const term = q.trim().toLowerCase();
@@ -38,8 +41,10 @@ export function PatchersView({
       if (sort === 'patches') return b.patchCount - a.patchCount;
       if (sort === 'updated') return b.updatedAt - a.updatedAt;
       return b.stars - a.stars;
-    })
-    .slice(0, 90);
+    });
+
+  const filtered = matching.slice(0, visibleCount);
+  const remaining = Math.max(0, matching.length - filtered.length);
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
@@ -105,14 +110,20 @@ export function PatchersView({
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
               <input
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setVisibleCount(BUNDLE_PAGE_SIZE);
+                }}
                 placeholder="Search bundles, repos, apps..."
                 className="smedia-input w-full pl-9 pr-3 py-2 text-xs"
               />
             </div>
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value as 'stars' | 'patches' | 'updated')}
+              onChange={(e) => {
+                setSort(e.target.value as 'stars' | 'patches' | 'updated');
+                setVisibleCount(BUNDLE_PAGE_SIZE);
+              }}
               className="smedia-input px-3 py-2 text-xs"
             >
               <option value="stars">Most starred</option>
@@ -204,6 +215,16 @@ export function PatchersView({
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {remaining > 0 && (
+          <div className="pt-2 flex justify-center">
+            <button
+              onClick={() => setVisibleCount((prev) => prev + BUNDLE_PAGE_SIZE)}
+              className="smedia-btn-secondary px-6 py-2 text-xs font-semibold cursor-pointer tabular-nums"
+            >
+              Load more bundles ({remaining.toLocaleString()} remaining)
+            </button>
           </div>
         )}
       </section>

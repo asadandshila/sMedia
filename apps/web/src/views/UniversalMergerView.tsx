@@ -28,6 +28,27 @@ export function UniversalMergerView({ prefill, config, onNotify }: UniversalMerg
   const [engine, setEngine] = useState<'morphe' | 'revanced'>('morphe');
   const [bundles, setBundles] = useState<string[]>(prefill?.bundles || ['MorpheApp/morphe-patches']);
   const [newBundle, setNewBundle] = useState('');
+  const categoryOptions = Array.from(
+    new Set([
+      'Video',
+      'Music & Audio',
+      'Social & Communication',
+      'Productivity',
+      'Tools & Utilities',
+      'Games',
+      'Lifestyle, Fitness & Sports',
+      'Shopping & Finance',
+      'News, Media & Books',
+      'Photography & Design',
+      'Education',
+      'Maps & Navigation',
+      'Personalization',
+      'Weather',
+      'Companions',
+      'Other',
+      ...(prefill?.category ? [prefill.category] : []),
+    ])
+  );
   const [stripLibs, setStripLibs] = useState('arm64-v8a');
   const [continueOnError, setContinueOnError] = useState(true);
   const [force, setForce] = useState(true);
@@ -171,11 +192,9 @@ export function UniversalMergerView({ prefill, config, onNotify }: UniversalMerg
             <div>
               <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Category</label>
               <select value={category} onChange={(e) => setCategory(e.target.value)} className="smedia-input w-full px-3 py-2 text-xs">
-                <option>Video</option>
-                <option>Music</option>
-                <option>Social</option>
-                <option>Productivity</option>
-                <option>Companions</option>
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
               </select>
             </div>
           </div>

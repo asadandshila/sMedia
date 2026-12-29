@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T07:53:59.787Z",
+  "generatedAt": "2026-12-29T08:08:51.451Z",
   "repository": "asadandshila/sMedia",
   "releaseTag": "builds-latest",
   "stockReleaseTag": "stock-apks",
@@ -17,13 +17,13 @@
     "updateProviders": true
   },
   "clients": {
-    "version": "2.3.0",
+    "version": "2.4.0",
     "releaseTag": "clients-latest",
     "releaseUrl": "https://github.com/asadandshila/sMedia/releases/tag/clients-latest",
     "windowsInstallerUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia-Setup.exe",
     "windowsPortableUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia.exe",
     "androidApkUrl": "https://github.com/asadandshila/sMedia/releases/download/clients-latest/sMedia.apk",
-    "updatedAt": "2026-12-29T07:53:59.787Z"
+    "updatedAt": "2026-12-29T08:08:51.451Z"
   },
   "categories": [
     "Video",
@@ -100,18 +100,15 @@
           "status": "ready",
           "version": "8.0.1",
           "patcherVersion": "8.0.1",
-          "patchedPackageName": "app.morphe.android.gms",
           "bundles": [
             "MorpheApp/morphe-microg"
           ],
-          "fileName": "sMedia-morphe-microg-morphe-8.0.1.apk",
-          "fileSize": 47358705,
-          "sha256": "6135a5cafbe2d28c75cb5de07e42a507d71b944635d8929ab5d540ed5ad73e82",
-          "sourceFormat": "apk",
-          "mergedWithApkEditor": false,
-          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-morphe-microg-morphe-8.0.1.apk",
-          "builtAt": "2026-12-29T07:53:28.152Z",
-          "note": null
+          "fileName": "microg-8.0.1-icon-arm64-v8a.apk",
+          "fileSize": 71,
+          "sha256": null,
+          "downloadUrl": "https://github.com/MorpheApp/morphe-microg/releases/download/8.0.1/microg-8.0.1-icon-arm64-v8a.apk",
+          "builtAt": "2026-12-29T08:08:50.195Z",
+          "note": "Direct authentic GitHub Release APK."
         }
       ]
     },
@@ -142,18 +139,15 @@
           "status": "ready",
           "version": "v0.3.13.2.250932",
           "patcherVersion": "v0.3.13.2.250932",
-          "patchedPackageName": "app.revanced.android.gms",
           "bundles": [
             "ReVanced/GmsCore"
           ],
-          "fileName": "sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk",
-          "fileSize": 105543571,
-          "sha256": "5445f21438c50c947ecf1d33f4357b2a640bfd77278631c6b9e859c0c14001e1",
-          "sourceFormat": "apk",
-          "mergedWithApkEditor": false,
-          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/download/builds-latest/sMedia-revanced-gmscore-revanced-v0.3.13.2.250932.apk",
-          "builtAt": "2026-12-29T07:53:27.050Z",
-          "note": null
+          "fileName": "app.revanced.android.gms-250932004-hw-signed.apk",
+          "fileSize": 4357,
+          "sha256": null,
+          "downloadUrl": "https://github.com/ReVanced/GmsCore/releases/download/v0.3.13.2.250932/app.revanced.android.gms-250932004-hw-signed.apk",
+          "builtAt": "2026-12-29T08:08:50.195Z",
+          "note": "Direct authentic GitHub Release APK."
         }
       ]
     },
@@ -181,7 +175,8 @@
             "Background Play & PiP",
             "AMOLED Pure Black Theme",
             "Swipe Volume / Brightness",
-            "Hide Shorts & Clutter"
+            "Hide Shorts & Clutter",
+            "Side-by-Side (smedia.youtube.com)"
           ],
           "stages": [
             {
@@ -198,8 +193,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "20.14.43",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.youtube.com",
+          "patcherVersion": "v2.8.0",
           "bundles": [
             "MorpheApp/morphe-patches"
           ],
@@ -220,7 +215,8 @@
             "Official Morphe defaults",
             "GmsCore Support",
             "SponsorBlock",
-            "Return YouTube Dislike"
+            "Return YouTube Dislike",
+            "Side-by-Side (smedia.youtube.com)"
           ],
           "stages": [
             {
@@ -237,8 +233,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "20.14.43",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.youtube.com",
+          "patcherVersion": "v2.8.0",
           "bundles": [
             "MorpheApp/morphe-patches"
           ],
@@ -259,7 +255,8 @@
             "Official ReVanced defaults",
             "GmsCore Support",
             "Ad-free",
-            "SponsorBlock"
+            "SponsorBlock",
+            "Side-by-Side (smedia.youtube.com)"
           ],
           "stages": [
             {
@@ -274,8 +271,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "20.14.43",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.youtube.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -313,7 +310,8 @@
             "Background Play",
             "Permanent Repeat",
             "Hide Get Music Premium",
-            "Bitrate Unlocks"
+            "Bitrate Unlocks",
+            "Side-by-Side (smedia.youtubemusic.com)"
           ],
           "stages": [
             {
@@ -330,8 +328,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "8.05.51",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.youtubemusic.com",
+          "patcherVersion": "v2.8.0",
           "bundles": [
             "MorpheApp/morphe-patches"
           ],
@@ -351,7 +349,8 @@
           "features": [
             "Official Morphe defaults",
             "GmsCore Support",
-            "Background Play"
+            "Background Play",
+            "Side-by-Side (smedia.youtubemusic.com)"
           ],
           "stages": [
             {
@@ -368,8 +367,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "8.05.51",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.youtubemusic.com",
+          "patcherVersion": "v2.8.0",
           "bundles": [
             "MorpheApp/morphe-patches"
           ],
@@ -389,7 +388,8 @@
           "features": [
             "Official ReVanced defaults",
             "GmsCore Support",
-            "Ad-free"
+            "Ad-free",
+            "Side-by-Side (smedia.youtubemusic.com)"
           ],
           "stages": [
             {
@@ -404,8 +404,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "8.05.51",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.youtubemusic.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -442,7 +442,8 @@
             "No Feed Ads",
             "No Watermark Downloads",
             "Playback Speed",
-            "SIM Spoof / Region Unlock"
+            "SIM Spoof / Region Unlock",
+            "Side-by-Side (smedia.tiktok.com)"
           ],
           "stages": [
             {
@@ -457,8 +458,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "36.5.4",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.tiktok.com",
+          "patcherVersion": "v2.8.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -478,7 +479,8 @@
           "features": [
             "Official ReVanced patches",
             "Hide Ads",
-            "Downloads"
+            "Downloads",
+            "Side-by-Side (smedia.tiktok.com)"
           ],
           "stages": [
             {
@@ -493,8 +495,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "36.5.4",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.tiktok.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -530,7 +532,8 @@
           "features": [
             "Block Video/Audio Ads",
             "Show Deleted Messages",
-            "Debug Menu"
+            "Debug Menu",
+            "Side-by-Side (smedia.twitch.com)"
           ],
           "stages": [
             {
@@ -545,8 +548,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "21.9.1",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.twitch.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -582,7 +585,8 @@
           "features": [
             "Custom Theme",
             "Hide Create Button",
-            "Sanitize Share Links"
+            "Sanitize Share Links",
+            "Side-by-Side (smedia.spotify.com)"
           ],
           "stages": [
             {
@@ -597,8 +601,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "9.0.14",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.spotify.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -635,7 +639,8 @@
             "Hide General & Comment Ads",
             "Sanitize Sharing Links",
             "Disable Screenshot Popup",
-            "Open Links Directly"
+            "Open Links Directly",
+            "Side-by-Side (smedia.reddit.com)"
           ],
           "stages": [
             {
@@ -652,8 +657,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "2025.12.1",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.reddit.com",
+          "patcherVersion": "v2.8.0",
           "bundles": [
             "MorpheApp/morphe-patches"
           ],
@@ -673,7 +678,8 @@
           "features": [
             "Official Morphe defaults",
             "Hide Ads",
-            "Sanitize Links"
+            "Sanitize Links",
+            "Side-by-Side (smedia.reddit.com)"
           ],
           "stages": [
             {
@@ -690,8 +696,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "2025.12.1",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.reddit.com",
+          "patcherVersion": "v2.8.0",
           "bundles": [
             "MorpheApp/morphe-patches"
           ],
@@ -710,7 +716,8 @@
           "patcher": "revanced",
           "features": [
             "Official ReVanced defaults",
-            "Hide Ads"
+            "Hide Ads",
+            "Side-by-Side (smedia.reddit.com)"
           ],
           "stages": [
             {
@@ -725,8 +732,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "2025.12.1",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.reddit.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -763,7 +770,8 @@
             "Hide Promoted Ads",
             "Download Media",
             "Sanitize Share Links",
-            "Bring Back Old Tweaks"
+            "Bring Back Old Tweaks",
+            "Side-by-Side (smedia.twitter.com)"
           ],
           "stages": [
             {
@@ -778,8 +786,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "10.86.0",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.twitter.com",
+          "patcherVersion": "v2.8.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -799,7 +807,8 @@
           "features": [
             "Official ReVanced patches",
             "Hide Ads",
-            "Downloads"
+            "Downloads",
+            "Side-by-Side (smedia.twitter.com)"
           ],
           "stages": [
             {
@@ -814,8 +823,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "10.86.0",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.twitter.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -851,7 +860,8 @@
           "features": [
             "Hide Ads",
             "Hide Suggested Content",
-            "Sanitize Share Links"
+            "Sanitize Share Links",
+            "Side-by-Side (smedia.instagram.com)"
           ],
           "stages": [
             {
@@ -866,8 +876,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "364.0.0",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.instagram.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -903,7 +913,8 @@
           "features": [
             "Spoof Features",
             "GmsCore Support",
-            "Enable DCIM Toggle"
+            "Enable DCIM Toggle",
+            "Side-by-Side (smedia.googlephotos.com)"
           ],
           "stages": [
             {
@@ -918,8 +929,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "7.18.0",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.googlephotos.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -954,7 +965,8 @@
           "patcher": "revanced",
           "features": [
             "Unlock Super Features",
-            "Hide Ads"
+            "Hide Ads",
+            "Side-by-Side (smedia.duolingo.com)"
           ],
           "stages": [
             {
@@ -969,8 +981,8 @@
           ],
           "status": "awaiting-stock-apk",
           "version": "6.14.0",
-          "patcherVersion": null,
           "patchedPackageName": "smedia.duolingo.com",
+          "patcherVersion": "v6.0.0",
           "bundles": [
             "ReVanced/revanced-patches"
           ],
@@ -1056,7 +1068,7 @@
       "patcher": "morphe",
       "version": "8.0.1",
       "summary": "Live GitHub Release ready for Morphe MicroG 8.0.1.",
-      "date": "2026-12-29T07:51:34.260Z",
+      "date": "2026-12-29T08:08:50.195Z",
       "downloadUrl": "https://github.com/MorpheApp/morphe-microg/releases/download/8.0.1/microg-8.0.1-icon-arm64-v8a.apk"
     },
     {
@@ -1068,8 +1080,44 @@
       "patcher": "revanced",
       "version": "v0.3.13.2.250932",
       "summary": "Live GitHub Release ready for ReVanced GmsCore v0.3.13.2.250932.",
-      "date": "2026-12-29T07:51:34.260Z",
+      "date": "2026-12-29T08:08:50.195Z",
       "downloadUrl": "https://github.com/ReVanced/GmsCore/releases/download/v0.3.13.2.250932/app.revanced.android.gms-250932004-hw-signed.apk"
+    },
+    {
+      "id": "patcher-MorpheApp/morphe-desktop-v2.9.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Morphe Desktop CLI",
+      "variantLabel": "CLI",
+      "patcher": "morphe",
+      "version": "v2.9.0",
+      "summary": "Latest upstream release detected: Morphe Desktop CLI v2.9.0.",
+      "date": "2026-12-29T08:08:50.195Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0"
+    },
+    {
+      "id": "patcher-MorpheApp/morphe-patches-v2.8.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Morphe Official Patches",
+      "variantLabel": "PATCHES",
+      "patcher": "morphe",
+      "version": "v2.8.0",
+      "summary": "Latest upstream release detected: Morphe Official Patches v2.8.0.",
+      "date": "2026-12-29T08:08:50.195Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0"
+    },
+    {
+      "id": "patcher-ReVanced/revanced-cli-v6.0.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "ReVanced CLI",
+      "variantLabel": "CLI",
+      "patcher": "revanced",
+      "version": "v6.0.0",
+      "summary": "Latest upstream release detected: ReVanced CLI v6.0.0.",
+      "date": "2026-12-29T08:08:50.195Z",
+      "downloadUrl": "https://github.com/ReVanced/revanced-cli/releases/tag/v6.0.0"
     },
     {
       "id": "revanced-gmscore-revanced-1798526646653",

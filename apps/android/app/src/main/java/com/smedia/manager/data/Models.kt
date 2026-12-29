@@ -29,6 +29,12 @@ data class StoreApp(
     val variants: List<ManifestVariant>,
     val installedVersion: String? = null,
     val patchedInstalledVersion: String? = null,
+    val bundleCount: Int = 0,
+    val patchCount: Int = 0,
+    val isFeatured: Boolean = false,
+    val isCatalogOnly: Boolean = false,
+    val topBundles: List<String> = emptyList(),
+    val installs: Long = 0L,
 ) {
     val isInstalled: Boolean get() = !installedVersion.isNullOrBlank()
     val isPatchedInstalled: Boolean get() = !patchedInstalledVersion.isNullOrBlank()
@@ -72,6 +78,14 @@ data class SMediaFeed(
     val apps: List<StoreApp>,
     val updates: List<FeedUpdate>,
     val clients: ClientReleaseInfo? = null,
+    val catalogTotalApps: Int = 0,
+    val catalogTotalBundles: Int = 0,
+)
+
+data class FullCatalogData(
+    val apps: List<StoreApp>,
+    val bundles: List<CommunityBundleItem>,
+    val categories: List<String>,
 )
 
 data class CommunityBundleItem(

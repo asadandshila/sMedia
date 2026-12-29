@@ -112,6 +112,53 @@ export interface SMediaManifest {
   updates: ManifestUpdate[];
 }
 
+export interface FullCatalogBundleRef {
+  r: string;
+  n: string;
+  s: number;
+  pc: number;
+  o?: number;
+}
+
+export interface FullCatalogApp {
+  p: string;
+  sp: string;
+  n: string;
+  c: string;
+  i?: string;
+  ins: number;
+  f?: number;
+  v?: string;
+  vs?: string[];
+  bc: number;
+  pc: number;
+  u: number;
+  b: FullCatalogBundleRef[];
+}
+
+export interface FullCatalogBundle {
+  r: string;
+  n: string;
+  d: string;
+  pc: number;
+  s: number;
+  u: number;
+  o?: number;
+  av?: string;
+  t: string[];
+}
+
+export interface AppsCatalog {
+  schemaVersion: number;
+  generatedAt: string;
+  source: string;
+  totalApps: number;
+  totalBundles: number;
+  categories: Array<{ name: string; count: number }>;
+  apps: FullCatalogApp[];
+  bundles: FullCatalogBundle[];
+}
+
 export interface CommunityBundle {
   repo: string;
   name: string;

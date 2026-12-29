@@ -171,6 +171,7 @@ private fun SMediaStandaloneApp(
 
     var currentTab by remember { mutableStateOf(Tab.APPS) }
     var feed by remember { mutableStateOf<SMediaFeed?>(null) }
+    var catalogData by remember { mutableStateOf<FullCatalogData?>(null) }
     var bundles by remember { mutableStateOf<List<CommunityBundleItem>>(emptyList()) }
     var loadingFeed by remember { mutableStateOf(false) }
     var loadingBundles by remember { mutableStateOf(false) }
@@ -209,11 +210,15 @@ private fun SMediaStandaloneApp(
         }
     }
 
-    fun refreshBundles() {
+    fun refreshBundles(force: Boolean = false) {
         loadingBundles = true
         scope.launch {
             try {
-                bundles = SMediaRepository.fetchCommunityBundles(context)
+                val full = SMediaRepository.loadFullCatalog(context, force)
+                if (full.apps.isNotEmpty()) {
+                    catalogData = full
+                }
+                bundles = if (full.bundles.isNotEmpty()) full.bundles else SMediaRepository.fetchCommunityBundles(context)
             } catch (_: Exception) {
             } finally {
                 loadingBundles = false
@@ -272,7 +277,10 @@ private fun SMediaStandaloneApp(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { refreshFeed(true) }) {
+                    IconButton(onClick = {
+                        refreshFeed(true)
+                        refreshBundles(true)
+                    }) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh feed")
                     }
                     IconButton(onClick = { localPicker.launch(arrayOf("*/*")) }) {
@@ -298,6 +306,7 @@ private fun SMediaStandaloneApp(
             when (currentTab) {
                 Tab.APPS -> AppsScreen(
                     feed = feed,
+                    catalogData = catalogData,
                     loading = loadingFeed,
                     progressMap = progressMap,
                     onPickBundle = { localPicker.launch(arrayOf("*/*")) },
@@ -347,7 +356,7 @@ private fun SMediaStandaloneApp(
                     onCheckUpdates = {
                         refreshFeed(true)
                         val latest = feed?.clients?.version
-                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.3.0", latest)) {
+                        val msg = if (latest != null && SMediaRepository.isNewerVersion("2.4.0", latest)) {
                             "Update available: sMedia v$latest"
                         } else {
                             "Checking latest sMedia release..."
@@ -426,6 +435,7 @@ private fun SMediaStandaloneApp(
 @Composable
 private fun AppsScreen(
     feed: SMediaFeed?,
+    catalogData: FullCatalogData?,
     loading: Boolean,
     progressMap: Map<String, Int>,
     onPickBundle: () -> Unit,
@@ -437,12 +447,39 @@ private fun AppsScreen(
     var search by remember { mutableStateOf("") }
     var linkInput by remember { mutableStateOf("") }
     var selectedVariants by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var visibleLimit by remember { mutableIntStateOf(50) }
 
-    val cats = listOf("All") + (feed?.categories ?: emptyList())
-    val apps = (feed?.apps ?: emptyList()).filter { app ->
-        (selectedCategory == "All" || app.category == selectedCategory) &&
-            (search.isBlank() || app.name.contains(search, true) || app.packageName.contains(search, true))
+    val mergedApps = remember(feed, catalogData) {
+        val ciApps = feed?.apps ?: emptyList()
+        val seenPkgs = ciApps.map { it.packageName.lowercase() }.toSet()
+        val extras = (catalogData?.apps ?: emptyList()).filter { !seenPkgs.contains(it.packageName.lowercase()) }
+        ciApps + extras
     }
+
+    val cats = remember(feed, catalogData, mergedApps) {
+        val dyn = linkedSetOf("All", "CI Pipeline", "Featured")
+        (feed?.categories ?: emptyList()).forEach { dyn.add(it) }
+        (catalogData?.categories ?: emptyList()).forEach { dyn.add(it) }
+        dyn.toList()
+    }
+
+    val apps = remember(mergedApps, selectedCategory, search) {
+        mergedApps.filter { app ->
+            val catOk = when (selectedCategory) {
+                "All" -> true
+                "CI Pipeline" -> !app.isCatalogOnly
+                "Featured" -> app.isFeatured
+                else -> app.category == selectedCategory
+            }
+            val qOk = search.isBlank() ||
+                app.name.contains(search, true) ||
+                app.packageName.contains(search, true) ||
+                app.topBundles.any { it.contains(search, true) }
+            catOk && qOk
+        }
+    }
+    val visibleApps = remember(apps, visibleLimit) { apps.take(visibleLimit) }
+    val remaining = (apps.size - visibleApps.size).coerceAtLeast(0)
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Inline Drop / Pick Bundle + Link Auto-Load Card
@@ -488,8 +525,11 @@ private fun AppsScreen(
 
         OutlinedTextField(
             value = search,
-            onValueChange = { search = it },
-            placeholder = { Text("Search apps or packages...", fontSize = 13.sp) },
+            onValueChange = {
+                search = it
+                visibleLimit = 50
+            },
+            placeholder = { Text("Search ${mergedApps.size} apps, packages, or repos...", fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
@@ -504,7 +544,10 @@ private fun AppsScreen(
             items(cats) { cat ->
                 FilterChip(
                     selected = selectedCategory == cat,
-                    onClick = { selectedCategory = cat },
+                    onClick = {
+                        selectedCategory = cat
+                        visibleLimit = 50
+                    },
                     label = { Text(cat, fontSize = 12.sp) }
                 )
             }
@@ -518,19 +561,21 @@ private fun AppsScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(apps, key = { it.id }) { app ->
-                    val chosen = app.variants.firstOrNull { it.id == selectedVariants[app.id] } ?: app.variants.firstOrNull()
-                    if (chosen != null) {
-                        val key = "${app.id}:${chosen.id}"
-                        val pct = progressMap[key]
-                        val isReady = chosen.status == "ready" && !chosen.downloadUrl.isNullOrBlank()
-
+                item {
+                    Text(
+                        "Showing ${visibleApps.size} of ${apps.size} apps",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                items(visibleApps, key = { it.id }) { app ->
+                    if (app.isCatalogOnly) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     if (app.iconUrl != null) {
                                         AsyncImage(
@@ -544,7 +589,7 @@ private fun AppsScreen(
                                             modifier = Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(app.name.take(1), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                            Text(app.name.take(1).uppercase(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                         }
                                     }
                                     Column(modifier = Modifier.weight(1f)) {
@@ -560,57 +605,135 @@ private fun AppsScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
-                                        val statusText = when {
-                                            app.isInstalled && app.isPatchedInstalled -> "Original v${app.installedVersion} • sMedia v${app.patchedInstalledVersion}"
-                                            app.isPatchedInstalled -> "sMedia v${app.patchedInstalledVersion} installed"
-                                            app.isInstalled -> "Original v${app.installedVersion} • ${app.category}"
-                                            else -> app.category
-                                        }
                                         Text(
-                                            statusText,
+                                            "${app.category} • ${app.bundleCount} bundles • ${app.patchCount} patches",
                                             fontSize = 11.sp,
-                                            color = if (app.isInstalled || app.isPatchedInstalled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
+                                if (app.topBundles.isNotEmpty()) {
+                                    Text(
+                                        app.topBundles.joinToString(" · "),
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { onOpenUrl(app.apkMirrorUrl) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                        Text("APKMirror", fontSize = 11.sp)
+                                    }
+                                    OutlinedButton(onClick = { onOpenUrl(app.apkPureUrl) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                        Text("APKPure", fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        val chosen = app.variants.firstOrNull { it.id == selectedVariants[app.id] } ?: app.variants.firstOrNull()
+                        if (chosen != null) {
+                            val key = "${app.id}:${chosen.id}"
+                            val pct = progressMap[key]
+                            val isReady = chosen.status == "ready" && !chosen.downloadUrl.isNullOrBlank()
 
-                                if (app.variants.size > 1) {
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        items(app.variants) { v ->
-                                            FilterChip(
-                                                selected = v.id == chosen.id,
-                                                onClick = { selectedVariants = selectedVariants + (app.id to v.id) },
-                                                label = { Text(v.label, fontSize = 11.sp) }
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        if (app.iconUrl != null) {
+                                            AsyncImage(
+                                                model = app.iconUrl,
+                                                contentDescription = app.name,
+                                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)),
+                                                contentScale = ContentScale.Fit
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(app.name.take(1), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(app.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(app.packageName, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            if (app.sideBySide && !app.patchedPackageName.isNullOrBlank()) {
+                                                Text(
+                                                    "Side-by-side: ${app.patchedPackageName}",
+                                                    fontSize = 10.sp,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            val statusText = when {
+                                                app.isInstalled && app.isPatchedInstalled -> "Original v${app.installedVersion} • sMedia v${app.patchedInstalledVersion}"
+                                                app.isPatchedInstalled -> "sMedia v${app.patchedInstalledVersion} installed"
+                                                app.isInstalled -> "Original v${app.installedVersion} • ${app.category}"
+                                                else -> app.category
+                                            }
+                                            Text(
+                                                statusText,
+                                                fontSize = 11.sp,
+                                                color = if (app.isInstalled || app.isPatchedInstalled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
-                                }
 
-                                Text(app.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-
-                                if (pct != null) {
-                                    LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
-                                    Text("Downloading APK $pct%...", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
-                                } else if (isReady) {
-                                    Button(
-                                        onClick = {
-                                            onDownloadInstall(key, chosen.downloadUrl!!, chosen.fileName ?: "sMedia-${app.id}.apk")
-                                        }
-                                    ) {
-                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Install v${chosen.version.removePrefix("v")}", fontSize = 12.sp)
-                                    }
-                                } else {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedButton(onClick = { onOpenUrl(app.apkMirrorUrl) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
-                                            Text("APKMirror", fontSize = 11.sp)
-                                        }
-                                        OutlinedButton(onClick = { onOpenUrl(app.apkPureUrl) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
-                                            Text("APKPure", fontSize = 11.sp)
+                                    if (app.variants.size > 1) {
+                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            items(app.variants) { v ->
+                                                FilterChip(
+                                                    selected = v.id == chosen.id,
+                                                    onClick = { selectedVariants = selectedVariants + (app.id to v.id) },
+                                                    label = { Text(v.label, fontSize = 11.sp) }
+                                                )
+                                            }
                                         }
                                     }
+
+                                    Text(app.description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+
+                                    if (pct != null) {
+                                        LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
+                                        Text("Downloading APK $pct%...", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                                    } else if (isReady) {
+                                        Button(
+                                            onClick = {
+                                                onDownloadInstall(key, chosen.downloadUrl!!, chosen.fileName ?: "sMedia-${app.id}.apk")
+                                            }
+                                        ) {
+                                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Install v${chosen.version.removePrefix("v")}", fontSize = 12.sp)
+                                        }
+                                    } else {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedButton(onClick = { onOpenUrl(app.apkMirrorUrl) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                                Text("APKMirror", fontSize = 11.sp)
+                                            }
+                                            OutlinedButton(onClick = { onOpenUrl(app.apkPureUrl) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                                                Text("APKPure", fontSize = 11.sp)
+                                            }
+                                        }
+                                    }
                                 }
+                            }
+                        }
+                    }
+                }
+                if (remaining > 0) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                            OutlinedButton(onClick = { visibleLimit += 50 }) {
+                                Text("Load more ($remaining remaining)", fontSize = 12.sp)
                             }
                         }
                     }
@@ -740,7 +863,7 @@ private fun SettingsScreen(
     var repo by remember { mutableStateOf(SMediaRepository.getGithubRepo(context)) }
     var manifestUrl by remember { mutableStateOf(SMediaRepository.getManifestUrl(context)) }
     var token by remember { mutableStateOf(SMediaRepository.getGithubToken(context)) }
-    val currentVer = "2.3.0"
+    val currentVer = "2.4.0"
     val latestClient = feed?.clients
     val updateAvailable = latestClient != null && SMediaRepository.isNewerVersion(currentVer, latestClient.version)
 

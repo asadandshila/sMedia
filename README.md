@@ -1,8 +1,17 @@
-# sMedia v2.1 — Standalone APK/Bundle Store & Automated GitHub Actions Pipeline
+# sMedia v2.4 — Standalone APK/Bundle Store & Automated GitHub Actions Pipeline
 
 **sMedia** is a **100% standalone** multi-platform Android APK & split-bundle suite (**Web**, **Windows `sMedia.exe`**, **Android `sMedia.apk`**) backed by **automated GitHub Actions CI/CD pipelines** that automatically detect new releases from **Morphe**, **ReVanced**, **Morphe MicroG**, **ReVanced GmsCore**, **APKEditor**, and community patchers, build ready-to-install APKs (including **Universal Merged** profiles), publish them to **GitHub Releases**, and serve direct `.apk` download links across every platform — **no local server required**.
 
 ---
+
+## What's New in v2.4.0
+
+- **Full 2,570+ App Catalog Restored (Web, Desktop & Android)**
+  - Previously, the Apps tab only rendered the 12 CI pipeline apps from `pipeline/build-matrix.json` and capped the patch bundle list at 400 cached / 90 displayed.
+  - Added compact static `apps/web/public/apps-catalog.json` (**2,569 apps**, **971 patch bundles**, **49 featured**, **15 categories** — 1.22 MB raw / ~396 KB gzipped) automatically regenerated in CI (`build-apks.yml` via `pipeline/scripts/generate-catalog.mjs`).
+  - **Apps Store** now shows a **Ready to download now** strip for CI-built APKs at the top, pins all 12 CI Pipeline apps first, and lists **every single patchable app** with category chips (with counts), instant search across names/packages/patch repos, sorting (`CI & Featured`, `Most Bundles`, `Most Popular`, `Most Patches`, `Recently Updated`, `A–Z`), pagination (**Load more**), an **App Detail Drawer** listing compatible bundles & versions, and one-click **Add to Pipeline** handoff into **Universal Merger**.
+  - **Patchers** tab now displays all **971 bundles** with pagination (**Load more bundles**) and zero 400/90 truncation.
+  - **Reverhost server** (`deploy/reverhost/server.mjs`) now streams gzip-compressed JSON/JS/CSS/HTML (`Vary: Accept-Encoding`).
 
 ## What's New in v2.3.0
 

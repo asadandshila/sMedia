@@ -7,7 +7,9 @@ import {
   type InspectedBundle,
 } from './services/bundleInspector';
 import {
+  catalogBundlesToCommunity,
   compareSemver,
+  fetchAppsCatalog,
   fetchCommunityBundles,
   fetchManifest,
   loadPipelineConfig,
@@ -17,6 +19,7 @@ import {
 } from './services/feed';
 import type {
   AdbDevice,
+  AppsCatalog,
   ClientUpdateStatus,
   CommunityBundle,
   MergerPrefill,
@@ -32,11 +35,11 @@ import { UpdatesView } from './views/UpdatesView';
 const TAB_META: Record<NavTab, { title: string; subtitle: string }> = {
   apps: {
     title: 'Apps Store',
-    subtitle: 'Ready-built APKs organized by category & patcher — powered by GitHub Releases',
+    subtitle: '2,570+ patchable apps & ready-built GitHub Release APKs across all categories',
   },
   patchers: {
     title: 'Patchers & Bundles',
-    subtitle: 'Universal Merged, Morphe, ReVanced, and 965+ community patch repositories',
+    subtitle: 'Universal Merged, Morphe, ReVanced, and 970+ community patch repositories',
   },
   updates: {
     title: 'Updates & Pipelines',
@@ -62,6 +65,8 @@ export function App() {
   const [manifestSource, setManifestSource] = useState('');
   const [syncing, setSyncing] = useState(false);
 
+  const [catalog, setCatalog] = useState<AppsCatalog | null>(null);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [bundles, setBundles] = useState<CommunityBundle[]>([]);
   const [loadingBundles, setLoadingBundles] = useState(false);
   const [adbDevices, setAdbDevices] = useState<AdbDevice[]>([]);
@@ -103,10 +108,23 @@ export function App() {
     [notify]
   );
 
-  const loadBundles = useCallback(async (force = false) => {
+  const loadCatalog = useCallback(async (cfg: PipelineConfig, force = false) => {
+    setLoadingCatalog(true);
+    try {
+      const cat = await fetchAppsCatalog(cfg, force);
+      setCatalog(cat);
+      setBundles((prev) => (prev.length >= cat.bundles.length ? prev : catalogBundlesToCommunity(cat)));
+    } catch {
+      // ignore offline
+    } finally {
+      setLoadingCatalog(false);
+    }
+  }, []);
+
+  const loadBundles = useCallback(async () => {
     setLoadingBundles(true);
     try {
-      const items = await fetchCommunityBundles(force);
+      const items = await fetchCommunityBundles();
       setBundles(items);
     } catch {
       // ignore offline
@@ -199,10 +217,10 @@ export function App() {
         .catch(() => {});
     }
     loadFeed(config, true);
-    loadBundles(false);
+    loadCatalog(config, false);
     refreshAdb();
     checkForUpdates(true);
-  }, [config, loadFeed, loadBundles, refreshAdb, checkForUpdates]);
+  }, [config, loadFeed, loadCatalog, refreshAdb, checkForUpdates]);
 
   useEffect(() => {
     if (!window.smediaDesktop?.onUpdateProgress) return;
@@ -294,6 +312,15 @@ export function App() {
     setTab('merger');
   };
 
+  const totalAppsCount = (() => {
+    const seen = new Set((manifest?.apps || []).map((a) => a.packageName.toLowerCase()));
+    let count = seen.size;
+    for (const c of catalog?.apps || []) {
+      if (!seen.has(c.p.toLowerCase())) count += 1;
+    }
+    return count;
+  })();
+
   const meta = TAB_META[tab];
 
   return (
@@ -303,7 +330,8 @@ export function App() {
         onSelect={setTab}
         manifest={manifest}
         manifestSource={manifestSource}
-        communityCount={bundles.length}
+        totalAppsCount={totalAppsCount}
+        communityCount={bundles.length || catalog?.totalBundles || 0}
         adbDevices={adbDevices}
         appVersion={appVersion}
         updateAvailable={Boolean(updateStatus?.updateAvailable)}
@@ -315,8 +343,11 @@ export function App() {
         <TopBar
           title={meta.title}
           subtitle={meta.subtitle}
-          syncing={syncing}
-          onSync={() => loadFeed(config, false)}
+          syncing={syncing || loadingCatalog}
+          onSync={() => {
+            loadFeed(config, false);
+            loadCatalog(config, true);
+          }}
           onOpenMerger={() => openMerger()}
         />
 
@@ -350,6 +381,8 @@ export function App() {
           {tab === 'apps' && (
             <AppsStoreView
               manifest={manifest}
+              catalog={catalog}
+              loadingCatalog={loadingCatalog}
               adbDevices={adbDevices}
               watchingDownloads={watchingDownloads}
               onToggleWatch={handleToggleWatch}
@@ -364,7 +397,7 @@ export function App() {
               manifest={manifest}
               bundles={bundles}
               loadingBundles={loadingBundles}
-              onRefreshBundles={() => loadBundles(true)}
+              onRefreshBundles={() => loadBundles()}
               onAddToMerger={openMerger}
             />
           )}

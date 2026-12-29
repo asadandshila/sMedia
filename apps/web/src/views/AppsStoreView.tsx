@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -6,16 +6,26 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Layers,
   Loader2,
   Search,
   ShieldCheck,
   Smartphone,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import { LinkAutoLoaderBar } from '../components/LinkAutoLoaderBar';
 import type { InspectedBundle } from '../services/bundleInspector';
-import { formatBytes, formatRelativeTime, openExternalUrl } from '../services/feed';
+import {
+  formatBytes,
+  formatCompactCount,
+  formatRelativeTime,
+  openExternalUrl,
+} from '../services/feed';
 import type {
   AdbDevice,
+  AppsCatalog,
+  FullCatalogApp,
   ManifestApp,
   ManifestVariant,
   MergerPrefill,
@@ -24,6 +34,8 @@ import type {
 
 interface AppsStoreViewProps {
   manifest: SMediaManifest | null;
+  catalog: AppsCatalog | null;
+  loadingCatalog: boolean;
   adbDevices: AdbDevice[];
   watchingDownloads: boolean;
   onToggleWatch: () => void;
@@ -33,6 +45,8 @@ interface AppsStoreViewProps {
   onNotify: (msg: string, tone?: 'ok' | 'error') => void;
 }
 
+const PAGE_SIZE = 48;
+
 const PATCHER_BADGE: Record<string, { bg: string; fg: string; label: string }> = {
   universal: { bg: 'var(--accent-emerald-soft)', fg: 'var(--accent-emerald-bright)', label: 'Universal Merged' },
   morphe: { bg: 'var(--accent-emerald-soft)', fg: 'var(--accent-emerald-bright)', label: 'Morphe' },
@@ -40,8 +54,67 @@ const PATCHER_BADGE: Record<string, { bg: string; fg: string; label: string }> =
   community: { bg: 'var(--accent-amber-soft)', fg: 'var(--accent-amber)', label: 'Community' },
 };
 
+function AppIcon({
+  src,
+  alt,
+  fallback,
+  isCompanion,
+  accent,
+  size = 'md',
+}: {
+  src?: string | null;
+  alt: string;
+  fallback: string;
+  isCompanion?: boolean;
+  accent?: string;
+  size?: 'sm' | 'md';
+}) {
+  const [failed, setFailed] = useState(false);
+  const dim = size === 'sm' ? 'w-10 h-10' : 'w-12 h-12';
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className={`${dim} rounded-xl object-contain shrink-0 border`}
+        style={{ background: 'var(--bg-raised)', borderColor: 'var(--border-subtle)', padding: '3px' }}
+      />
+    );
+  }
+  return (
+    <div
+      className={`${dim} rounded-xl flex items-center justify-center shrink-0 font-bold text-base`}
+      style={{ background: 'var(--bg-raised)', color: accent || 'var(--accent-emerald-bright)' }}
+    >
+      {isCompanion ? <ShieldCheck className="w-5 h-5" /> : fallback.slice(0, 1).toUpperCase()}
+    </div>
+  );
+}
+
+type UnifiedItem =
+  | { kind: 'manifest'; key: string; app: ManifestApp; catalogMeta?: FullCatalogApp }
+  | { kind: 'catalog'; key: string; app: FullCatalogApp };
+
+function slugifyId(name: string, pkg: string): string {
+  const base = name && name !== pkg ? name : pkg.split('.').pop() || pkg;
+  return base.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom-app';
+}
+
+function apkMirrorUrlFor(pkg: string): string {
+  return `https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=${encodeURIComponent(pkg)}`;
+}
+
+function apkPureUrlFor(pkg: string): string {
+  return `https://apkpure.com/search?q=${encodeURIComponent(pkg)}`;
+}
+
 export function AppsStoreView({
   manifest,
+  catalog,
+  loadingCatalog,
   adbDevices,
   watchingDownloads,
   onToggleWatch,
@@ -51,13 +124,16 @@ export function AppsStoreView({
   onNotify,
 }: AppsStoreViewProps) {
   const [category, setCategory] = useState('All');
-  const [patcherFilter, setPatcherFilter] = useState('all');
+  const [sourceFilter, setSourceFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'featured' | 'bundles' | 'popular' | 'patches' | 'updated' | 'name'>('featured');
   const [q, setQ] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selectedVariantByApp, setSelectedVariantByApp] = useState<Record<string, string>>({});
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
   const [downloadedPaths, setDownloadedPaths] = useState<Record<string, string>>({});
   const [installingKey, setInstallingKey] = useState<string | null>(null);
+  const [detailApp, setDetailApp] = useState<FullCatalogApp | null>(null);
 
   useEffect(() => {
     if (!window.smediaDesktop?.onDownloadProgress) return;
@@ -66,27 +142,148 @@ export function AppsStoreView({
     });
   }, []);
 
-  const categories = ['All', ...(manifest?.categories || ['Video', 'Music', 'Social', 'Productivity', 'Companions'])];
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [category, sourceFilter, sortBy, q]);
 
-  const filteredApps = (manifest?.apps || []).filter((app) => {
-    if (category !== 'All' && app.category !== category) return false;
-    if (patcherFilter !== 'all' && !app.variants.some((v) => v.patcher === patcherFilter)) return false;
-    if (q.trim()) {
-      const term = q.trim().toLowerCase();
-      return (
-        app.name.toLowerCase().includes(term) ||
-        app.packageName.toLowerCase().includes(term) ||
-        app.description.toLowerCase().includes(term)
-      );
+  const { allItems, readyEntries, categoryChips, featuredCount } = useMemo(() => {
+    const manifestApps = manifest?.apps || [];
+    const catalogApps = catalog?.apps || [];
+    const catalogByPkg = new Map<string, FullCatalogApp>();
+    for (const c of catalogApps) {
+      catalogByPkg.set(c.p.toLowerCase(), c);
     }
-    return true;
-  });
+
+    const seenPkgs = new Set<string>();
+    const items: UnifiedItem[] = [];
+    const ready: Array<{ app: ManifestApp; variant: ManifestVariant }> = [];
+
+    for (const app of manifestApps) {
+      seenPkgs.add(app.packageName.toLowerCase());
+      const catalogMeta = catalogByPkg.get(app.packageName.toLowerCase());
+      items.push({ kind: 'manifest', key: `m:${app.id}`, app, catalogMeta });
+      for (const v of app.variants) {
+        if (v.status === 'ready' && v.downloadUrl) {
+          ready.push({ app, variant: v });
+        }
+      }
+    }
+
+    let featCount = 0;
+    for (const c of catalogApps) {
+      if (c.f) featCount += 1;
+      if (seenPkgs.has(c.p.toLowerCase())) continue;
+      items.push({ kind: 'catalog', key: `c:${c.p}`, app: c });
+    }
+
+    const catCounts = new Map<string, number>();
+    for (const item of items) {
+      const cat = item.kind === 'manifest' ? item.app.category : item.app.c;
+      catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+    }
+    const chips = Array.from(catCounts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+
+    return {
+      allItems: items,
+      readyEntries: ready,
+      categoryChips: chips,
+      featuredCount: featCount,
+    };
+  }, [manifest, catalog]);
+
+  const filteredItems = useMemo(() => {
+    const term = q.trim().toLowerCase();
+
+    const filtered = allItems.filter((item) => {
+      if (category === 'CI Pipeline') {
+        if (item.kind !== 'manifest') return false;
+      } else if (category === 'Featured') {
+        const isFeat = item.kind === 'manifest' ? Boolean(item.catalogMeta?.f) : Boolean(item.app.f);
+        if (!isFeat) return false;
+      } else if (category !== 'All') {
+        const cat = item.kind === 'manifest' ? item.app.category : item.app.c;
+        if (cat !== category) return false;
+      }
+
+      if (sourceFilter === 'ci' && item.kind !== 'manifest') return false;
+      if (sourceFilter === 'universal' || sourceFilter === 'morphe' || sourceFilter === 'revanced') {
+        if (item.kind === 'manifest') {
+          if (!item.app.variants.some((v) => v.patcher === sourceFilter)) return false;
+        } else if (sourceFilter === 'universal') {
+          if (item.app.bc < 2) return false;
+        } else {
+          const targetRepo = sourceFilter === 'morphe' ? 'morpheapp/morphe-patches' : 'revanced/revanced-patches';
+          if (!item.app.b.some((b) => b.r.toLowerCase() === targetRepo)) return false;
+        }
+      } else if (sourceFilter === 'official') {
+        const hasOff =
+          item.kind === 'manifest'
+            ? item.app.variants.some((v) => v.patcher === 'morphe' || v.patcher === 'revanced' || v.patcher === 'universal')
+            : item.app.b.some((b) => b.o === 1);
+        if (!hasOff) return false;
+      }
+
+      if (term) {
+        if (item.kind === 'manifest') {
+          const hay = [
+            item.app.name,
+            item.app.packageName,
+            item.app.patchedPackageName || '',
+            item.app.category,
+            item.app.description,
+            ...(item.catalogMeta?.b.map((b) => b.r) || []),
+          ]
+            .join(' ')
+            .toLowerCase();
+          return hay.includes(term);
+        }
+        const hay = [
+          item.app.n,
+          item.app.p,
+          item.app.sp,
+          item.app.c,
+          ...item.app.b.map((b) => `${b.r} ${b.n}`),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(term);
+      }
+      return true;
+    });
+
+    const getName = (it: UnifiedItem) => (it.kind === 'manifest' ? it.app.name : it.app.n);
+    const getBundles = (it: UnifiedItem) => (it.kind === 'manifest' ? it.catalogMeta?.bc || it.app.variants.length : it.app.bc);
+    const getPatches = (it: UnifiedItem) => (it.kind === 'manifest' ? it.catalogMeta?.pc || 0 : it.app.pc);
+    const getInstalls = (it: UnifiedItem) => (it.kind === 'manifest' ? it.catalogMeta?.ins || 0 : it.app.ins);
+    const getUpdated = (it: UnifiedItem) => (it.kind === 'manifest' ? it.catalogMeta?.u || 0 : it.app.u);
+    const getFeat = (it: UnifiedItem) => (it.kind === 'manifest' ? (it.catalogMeta?.f ? 1 : 0) : it.app.f ? 1 : 0);
+
+    filtered.sort((a, b) => {
+      if (sortBy === 'name') return getName(a).localeCompare(getName(b));
+      if (sortBy === 'bundles') return getBundles(b) - getBundles(a) || getInstalls(b) - getInstalls(a);
+      if (sortBy === 'popular') return getInstalls(b) - getInstalls(a) || getBundles(b) - getBundles(a);
+      if (sortBy === 'patches') return getPatches(b) - getPatches(a) || getBundles(b) - getBundles(a);
+      if (sortBy === 'updated') return getUpdated(b) - getUpdated(a) || getBundles(b) - getBundles(a);
+      // Default: CI pipeline pinned first, then Featured, then bundle count, then installs
+      const aRank = a.kind === 'manifest' ? 2 : getFeat(a);
+      const bRank = b.kind === 'manifest' ? 2 : getFeat(b);
+      if (bRank !== aRank) return bRank - aRank;
+      return getBundles(b) - getBundles(a) || getInstalls(b) - getInstalls(a) || getName(a).localeCompare(getName(b));
+    });
+
+    return filtered;
+  }, [allItems, category, sourceFilter, sortBy, q]);
+
+  const visibleItems = filteredItems.slice(0, visibleCount);
+  const remainingCount = Math.max(0, filteredItems.length - visibleItems.length);
 
   const getActiveVariant = (app: ManifestApp): ManifestVariant => {
     const chosenId = selectedVariantByApp[app.id];
     return (
       app.variants.find((v) => v.id === chosenId) ||
-      app.variants.find((v) => v.patcher === patcherFilter) ||
+      app.variants.find((v) => v.patcher === sourceFilter) ||
       app.variants[0]
     );
   };
@@ -155,279 +352,680 @@ export function AppsStoreView({
         onNotify={onNotify}
       />
 
-      {/* Compact Store Summary Strip */}
-      <section className="smedia-surface rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Ready-built APKs from GitHub Releases
-          </h2>
-          <p className="text-xs max-w-2xl leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Every release below is produced automatically by your GitHub Actions pipelines whenever Morphe, ReVanced, or community patchers publish an update — zero local server required.
-          </p>
+      {/* Ready to Download Now Strip */}
+      <section className="smedia-surface rounded-2xl p-5 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+              {readyEntries.length > 0 ? 'Ready to download now' : 'Full patchable app catalog'}
+            </h2>
+            <p className="text-xs max-w-2xl leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              Browse all {allItems.length.toLocaleString()} patchable Android apps across {catalog?.totalBundles?.toLocaleString() || '970+'} patch bundles. Pin any app into your automated GitHub Actions pipeline with side-by-side <code>smedia.&lt;app&gt;.com</code> package IDs.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <span
+              className="text-xs px-3 py-1.5 rounded-xl font-medium tabular-nums"
+              style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}
+            >
+              {allItems.length.toLocaleString()} apps · {catalog?.totalBundles?.toLocaleString() || '—'} bundles · {readyEntries.length} ready APKs
+            </span>
+            <button onClick={onOpenSettings} className="smedia-btn-secondary px-3 py-1.5 text-xs cursor-pointer">
+              Connect GitHub repo
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <span
-            className="text-xs px-3 py-1.5 rounded-xl font-medium"
-            style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}
-          >
-            {manifest?.apps.length ?? 0} apps ·{' '}
-            {(manifest?.apps || []).reduce((s, a) => s + a.variants.filter((v) => v.status === 'ready').length, 0)} ready APKs
-          </span>
-          <button
-            onClick={onOpenSettings}
-            className="smedia-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-          >
-            Connect GitHub repo
-          </button>
-        </div>
+
+        {readyEntries.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+            {readyEntries.map(({ app, variant }) => {
+              const key = `${app.id}:${variant.id}`;
+              const pct = downloadProgress[key];
+              return (
+                <div
+                  key={key}
+                  className="smedia-raised rounded-xl p-3 flex items-center justify-between gap-3 border"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <AppIcon
+                      src={app.iconUrl}
+                      alt={app.name}
+                      fallback={app.name}
+                      isCompanion={app.category === 'Companions'}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                        {app.name}
+                      </div>
+                      <div className="text-[11px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+                        v{variant.version.replace(/^v/, '')} · {formatBytes(variant.fileSize)}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleDownload(app, variant)}
+                    disabled={pct !== undefined}
+                    className="smedia-btn-primary px-2.5 py-1.5 text-[11px] flex items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    {pct !== undefined ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                    {pct !== undefined ? `${pct}%` : 'APK'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Filters Toolbar */}
+      {/* Search & Sort Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {categories.map((cat) => {
-            const active = category === cat;
-            return (
-              <button
-                key={cat}
-                onClick={() => setCategory(cat)}
-                className="px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer border"
-                style={{
-                  background: active ? 'var(--accent-emerald-soft)' : 'var(--bg-surface)',
-                  borderColor: active ? 'var(--accent-emerald)' : 'var(--border-subtle)',
-                  color: active ? 'var(--accent-emerald-bright)' : 'var(--text-secondary)',
-                }}
-              >
-                {cat}
-              </button>
-            );
-          })}
+        <div className="relative flex-1 lg:max-w-md">
+          <Search
+            className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            style={{ color: 'var(--text-muted)' }}
+          />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={`Search all ${allItems.length.toLocaleString()} apps, packages, or patch repos...`}
+            className="smedia-input w-full pl-9 pr-8 py-2 text-xs"
+          />
+          {q && (
+            <button
+              onClick={() => setQ('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+              style={{ color: 'var(--text-muted)' }}
+              aria-label="Clear search"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <select
-            value={patcherFilter}
-            onChange={(e) => setPatcherFilter(e.target.value)}
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value)}
             className="smedia-input px-3 py-2 text-xs"
           >
-            <option value="all">All patchers</option>
-            <option value="universal">Universal Merged</option>
-            <option value="morphe">Morphe Official</option>
-            <option value="revanced">ReVanced Official</option>
+            <option value="all">All sources</option>
+            <option value="ci">CI Pipeline ({manifest?.apps.length ?? 0})</option>
+            <option value="official">Official bundles</option>
+            <option value="universal">Multi-bundle mergeable</option>
+            <option value="morphe">Morphe</option>
+            <option value="revanced">ReVanced</option>
           </select>
-          <div className="relative flex-1 lg:w-64">
-            <Search
-              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              style={{ color: 'var(--text-muted)' }}
-            />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search apps or packages..."
-              className="smedia-input w-full pl-9 pr-3 py-2 text-xs"
-            />
-          </div>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            className="smedia-input px-3 py-2 text-xs"
+          >
+            <option value="featured">Sort: CI &amp; Featured</option>
+            <option value="bundles">Sort: Most Bundles</option>
+            <option value="popular">Sort: Most Popular</option>
+            <option value="patches">Sort: Most Patches</option>
+            <option value="updated">Sort: Recently Updated</option>
+            <option value="name">Sort: A–Z</option>
+          </select>
         </div>
       </div>
 
-      {/* App Cards Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {filteredApps.map((app) => {
-          const variant = getActiveVariant(app);
-          const badge = PATCHER_BADGE[variant.patcher] || PATCHER_BADGE.morphe;
-          const key = `${app.id}:${variant.id}`;
-          const pct = downloadProgress[key];
-          const localPath = downloadedPaths[key];
-          const isReady = variant.status === 'ready' && Boolean(variant.downloadUrl);
-
+      {/* Category Chips (All 15+ categories with counts) */}
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {[
+          { name: 'All', count: allItems.length },
+          { name: 'CI Pipeline', count: manifest?.apps.length ?? 0 },
+          ...(featuredCount > 0 ? [{ name: 'Featured', count: featuredCount }] : []),
+          ...categoryChips,
+        ].map(({ name, count }) => {
+          const active = category === name;
           return (
-            <div key={app.id} className="smedia-surface rounded-2xl p-5 flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                {/* Header */}
-                <div className="flex items-start gap-3">
-                  {app.iconUrl ? (
-                    <img
-                      src={app.iconUrl}
-                      alt={app.name}
-                      loading="lazy"
-                      className="w-12 h-12 rounded-xl object-contain shrink-0 border"
-                      style={{ background: 'var(--bg-raised)', borderColor: 'var(--border-subtle)', padding: '3px' }}
-                    />
-                  ) : (
-                    <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 font-bold text-base"
-                      style={{ background: 'var(--bg-raised)', color: badge.fg }}
-                    >
-                      {app.category === 'Companions' ? <ShieldCheck className="w-6 h-6" /> : app.name.slice(0, 1)}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-                        {app.name}
-                      </span>
-                      <span
-                        className="text-[11px] px-2 py-0.5 rounded-md font-medium"
-                        style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}
-                      >
-                        {app.category}
-                      </span>
-                      {isReady && (
-                        <span
-                          className="text-[11px] px-2 py-0.5 rounded-md font-medium flex items-center gap-1"
-                          style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald-bright)' }}
-                        >
-                          <CheckCircle2 className="w-3 h-3" /> Ready
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                      {app.packageName}
-                    </div>
-                    {app.sideBySide && app.patchedPackageName && app.patchedPackageName !== app.packageName && (
-                      <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--accent-emerald-bright)' }}>
-                        Side-by-side: {app.patchedPackageName}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  {app.description}
-                </p>
-
-                {/* Variant Switcher Pills */}
-                {app.variants.length > 1 && (
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {app.variants.map((v) => {
-                      const active = v.id === variant.id;
-                      return (
-                        <button
-                          key={v.id}
-                          onClick={() => setSelectedVariantByApp((prev) => ({ ...prev, [app.id]: v.id }))}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors"
-                          style={{
-                            background: active ? badge.bg : 'var(--bg-raised)',
-                            borderColor: active ? badge.fg : 'var(--border-subtle)',
-                            color: active ? badge.fg : 'var(--text-secondary)',
-                          }}
-                        >
-                          {v.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Merged Features */}
-                <div className="flex flex-wrap gap-1.5">
-                  {variant.features.map((f) => (
-                    <span
-                      key={f}
-                      className="text-[11px] px-2 py-0.5 rounded-md"
-                      style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}
-                    >
-                      {f}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Metadata row */}
-                <div className="flex items-center gap-3 text-[11px] flex-wrap" style={{ color: 'var(--text-muted)' }}>
-                  <span style={{ color: badge.fg, fontWeight: 600 }}>{badge.label}</span>
-                  <span className="font-mono">v{variant.version.replace(/^v/, '')}</span>
-                  {variant.fileSize > 0 && <span>{formatBytes(variant.fileSize)}</span>}
-                  {variant.builtAt && <span>{formatRelativeTime(variant.builtAt)}</span>}
-                  {variant.sha256 && (
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(variant.sha256!);
-                        setCopiedSha(key);
-                        setTimeout(() => setCopiedSha(null), 1400);
-                      }}
-                      className="inline-flex items-center gap-1 font-mono cursor-pointer hover:underline"
-                      style={{ color: 'var(--text-secondary)' }}
-                      title={variant.sha256}
-                    >
-                      {copiedSha === key ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      {variant.sha256.slice(0, 8)}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex items-center gap-2 flex-wrap pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                {isReady ? (
-                  <>
-                    <button
-                      onClick={() => handleDownload(app, variant)}
-                      disabled={pct !== undefined}
-                      className="smedia-btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      {pct !== undefined ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Download className="w-3.5 h-3.5" />
-                      )}
-                      {pct !== undefined ? `Downloading ${pct}%` : 'Download APK'}
-                    </button>
-                    {window.smediaDesktop?.isDesktop && localPath && (
-                      <button
-                        onClick={() => handleInstallAdb(key, localPath)}
-                        disabled={installingKey === key || adbDevices.length === 0}
-                        className="smedia-btn-secondary px-3 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {installingKey === key ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Smartphone className="w-3.5 h-3.5" />
-                        )}
-                        Install via ADB
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => openExternalUrl(app.apkMirrorUrl)}
-                      className="smedia-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" /> APKMirror
-                    </button>
-                    <button
-                      onClick={() => openExternalUrl(app.apkPureUrl)}
-                      className="smedia-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" /> APKPure
-                    </button>
-                    <span className="text-[11px]" style={{ color: 'var(--accent-amber)' }}>
-                      Awaiting stock APK in CI release
-                    </span>
-                  </>
-                )}
-
-                {app.category !== 'Companions' && (
-                  <button
-                    onClick={() =>
-                      onOpenMerger({
-                        appId: app.id,
-                        appName: app.name,
-                        packageName: app.packageName,
-                        category: app.category,
-                        bundles: variant.bundles.map((b) => b.split('@')[0]),
-                      })
-                    }
-                    className="smedia-btn-secondary px-3 py-1.5 text-xs ml-auto flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Combine className="w-3.5 h-3.5" /> Customize merge
-                  </button>
-                )}
-              </div>
-            </div>
+            <button
+              key={name}
+              onClick={() => setCategory(name)}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer border inline-flex items-center gap-1.5"
+              style={{
+                background: active ? 'var(--accent-emerald-soft)' : 'var(--bg-surface)',
+                borderColor: active ? 'var(--accent-emerald)' : 'var(--border-subtle)',
+                color: active ? 'var(--accent-emerald-bright)' : 'var(--text-secondary)',
+              }}
+            >
+              <span>{name}</span>
+              <span className="text-[10px] tabular-nums opacity-75">{count.toLocaleString()}</span>
+            </button>
           );
         })}
       </div>
+
+      {/* Result Summary */}
+      <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
+        <span className="tabular-nums">
+          Showing {visibleItems.length.toLocaleString()} of {filteredItems.length.toLocaleString()} apps
+          {loadingCatalog && !catalog ? ' (loading full catalog...)' : ''}
+        </span>
+        {(category !== 'All' || sourceFilter !== 'all' || q) && (
+          <button
+            onClick={() => {
+              setCategory('All');
+              setSourceFilter('all');
+              setQ('');
+            }}
+            className="text-xs underline cursor-pointer"
+            style={{ color: 'var(--accent-emerald-bright)' }}
+          >
+            Reset filters
+          </button>
+        )}
+      </div>
+
+      {/* Unified App Cards Grid */}
+      {loadingCatalog && !catalog && allItems.length <= 12 && (
+        <div className="py-6 flex items-center justify-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+          <Loader2 className="w-4 h-4 animate-spin" /> Loading full 2,570+ app catalog...
+        </div>
+      )}
+
+      {visibleItems.length === 0 ? (
+        <div className="smedia-surface rounded-2xl p-10 text-center space-y-2">
+          <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+            No apps matched your filter
+          </div>
+          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Try clearing your search term or switching back to All categories.
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {visibleItems.map((item) => {
+            if (item.kind === 'manifest') {
+              const app = item.app;
+              const variant = getActiveVariant(app);
+              const badge = PATCHER_BADGE[variant.patcher] || PATCHER_BADGE.morphe;
+              const key = `${app.id}:${variant.id}`;
+              const pct = downloadProgress[key];
+              const localPath = downloadedPaths[key];
+              const isReady = variant.status === 'ready' && Boolean(variant.downloadUrl);
+
+              return (
+                <div
+                  key={item.key}
+                  className="smedia-surface rounded-2xl p-5 flex flex-col justify-between gap-4 border"
+                  style={{ borderColor: isReady ? 'var(--accent-emerald)' : 'var(--border-subtle)' }}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <AppIcon
+                        src={app.iconUrl || item.catalogMeta?.i}
+                        alt={app.name}
+                        fallback={app.name}
+                        isCompanion={app.category === 'Companions'}
+                        accent={badge.fg}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+                            {app.name}
+                          </span>
+                          <span
+                            className="text-[10px] px-2 py-0.5 rounded-md font-semibold"
+                            style={{ background: 'var(--bg-raised)', color: 'var(--accent-emerald-bright)' }}
+                          >
+                            CI Pipeline
+                          </span>
+                          <span
+                            className="text-[11px] px-2 py-0.5 rounded-md font-medium"
+                            style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}
+                          >
+                            {app.category}
+                          </span>
+                          {isReady && (
+                            <span
+                              className="text-[11px] px-2 py-0.5 rounded-md font-medium flex items-center gap-1"
+                              style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald-bright)' }}
+                            >
+                              <CheckCircle2 className="w-3 h-3" /> Ready
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                          {app.packageName}
+                        </div>
+                        {app.sideBySide && app.patchedPackageName && app.patchedPackageName !== app.packageName && (
+                          <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--accent-emerald-bright)' }}>
+                            Side-by-side: {app.patchedPackageName}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {app.description}
+                    </p>
+
+                    {app.variants.length > 1 && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {app.variants.map((v) => {
+                          const active = v.id === variant.id;
+                          return (
+                            <button
+                              key={v.id}
+                              onClick={() => setSelectedVariantByApp((prev) => ({ ...prev, [app.id]: v.id }))}
+                              className="px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors"
+                              style={{
+                                background: active ? badge.bg : 'var(--bg-raised)',
+                                borderColor: active ? badge.fg : 'var(--border-subtle)',
+                                color: active ? badge.fg : 'var(--text-secondary)',
+                              }}
+                            >
+                              {v.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {variant.features.map((f) => (
+                        <span
+                          key={f}
+                          className="text-[11px] px-2 py-0.5 rounded-md"
+                          style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}
+                        >
+                          {f}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-3 text-[11px] flex-wrap" style={{ color: 'var(--text-muted)' }}>
+                      <span style={{ color: badge.fg, fontWeight: 600 }}>{badge.label}</span>
+                      <span className="font-mono">v{variant.version.replace(/^v/, '')}</span>
+                      {item.catalogMeta && <span>{item.catalogMeta.bc} community bundles</span>}
+                      {variant.fileSize > 0 && <span>{formatBytes(variant.fileSize)}</span>}
+                      {variant.builtAt && <span>{formatRelativeTime(variant.builtAt)}</span>}
+                      {variant.sha256 && (
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(variant.sha256!);
+                            setCopiedSha(key);
+                            setTimeout(() => setCopiedSha(null), 1400);
+                          }}
+                          className="inline-flex items-center gap-1 font-mono cursor-pointer hover:underline"
+                          style={{ color: 'var(--text-secondary)' }}
+                          title={variant.sha256}
+                        >
+                          {copiedSha === key ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                          {variant.sha256.slice(0, 8)}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                    {isReady ? (
+                      <>
+                        <button
+                          onClick={() => handleDownload(app, variant)}
+                          disabled={pct !== undefined}
+                          className="smedia-btn-primary px-3.5 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
+                        >
+                          {pct !== undefined ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" />
+                          )}
+                          {pct !== undefined ? `Downloading ${pct}%` : 'Download APK'}
+                        </button>
+                        {window.smediaDesktop?.isDesktop && localPath && (
+                          <button
+                            onClick={() => handleInstallAdb(key, localPath)}
+                            disabled={installingKey === key || adbDevices.length === 0}
+                            className="smedia-btn-secondary px-3 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {installingKey === key ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Smartphone className="w-3.5 h-3.5" />
+                            )}
+                            Install via ADB
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => openExternalUrl(app.apkMirrorUrl)}
+                          className="smedia-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> APKMirror
+                        </button>
+                        <button
+                          onClick={() => openExternalUrl(app.apkPureUrl)}
+                          className="smedia-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> APKPure
+                        </button>
+                        <span className="text-[11px]" style={{ color: 'var(--accent-amber)' }}>
+                          Awaiting stock APK
+                        </span>
+                      </>
+                    )}
+
+                    {item.catalogMeta && (
+                      <button
+                        onClick={() => setDetailApp(item.catalogMeta!)}
+                        className="smedia-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
+                      >
+                        <Layers className="w-3 h-3" /> {item.catalogMeta.bc} bundles
+                      </button>
+                    )}
+
+                    {app.category !== 'Companions' && (
+                      <button
+                        onClick={() =>
+                          onOpenMerger({
+                            appId: app.id,
+                            appName: app.name,
+                            packageName: app.packageName,
+                            category: app.category,
+                            bundles: variant.bundles.map((b) => b.split('@')[0]),
+                          })
+                        }
+                        className="smedia-btn-secondary px-3 py-1.5 text-xs ml-auto flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Combine className="w-3.5 h-3.5" /> Customize merge
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
+            // Full catalog app card
+            const c = item.app;
+            const installsLabel = formatCompactCount(c.ins);
+            return (
+              <div
+                key={item.key}
+                className="smedia-surface rounded-2xl p-5 flex flex-col justify-between gap-3.5 transition-colors"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <AppIcon src={c.i} alt={c.n} fallback={c.n} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          onClick={() => setDetailApp(c)}
+                          className="text-base font-semibold text-left hover:underline cursor-pointer truncate max-w-full"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          {c.n}
+                        </button>
+                        {c.f === 1 && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold inline-flex items-center gap-0.5"
+                            style={{ background: 'var(--accent-amber-soft)', color: 'var(--accent-amber)' }}
+                          >
+                            <Sparkles className="w-2.5 h-2.5" /> Featured
+                          </span>
+                        )}
+                        <span
+                          className="text-[11px] px-2 py-0.5 rounded-md font-medium"
+                          style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}
+                        >
+                          {c.c}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                        {c.p}
+                      </div>
+                      <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--accent-emerald-bright)' }}>
+                        Side-by-side: {c.sp}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Top compatible bundles */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {c.b.slice(0, 3).map((b) => (
+                      <span
+                        key={b.r}
+                        className="text-[11px] px-2 py-0.5 rounded-md inline-flex items-center gap-1"
+                        style={{
+                          background: b.o ? 'var(--accent-emerald-soft)' : 'var(--bg-raised)',
+                          color: b.o ? 'var(--accent-emerald-bright)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {b.n}
+                        {b.pc > 0 && <span className="opacity-70">({b.pc})</span>}
+                      </span>
+                    ))}
+                    {c.bc > 3 && (
+                      <button
+                        onClick={() => setDetailApp(c)}
+                        className="text-[11px] px-2 py-0.5 rounded-md cursor-pointer"
+                        style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}
+                      >
+                        +{c.bc - 3} more
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Metadata */}
+                  <div className="flex items-center gap-3 text-[11px] flex-wrap tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                    <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+                      {c.bc} {c.bc === 1 ? 'bundle' : 'bundles'}
+                    </span>
+                    <span>{c.pc.toLocaleString()} patches</span>
+                    {c.v && <span className="font-mono">v{c.v.replace(/^v/, '')}</span>}
+                    {installsLabel && <span>{installsLabel} installs</span>}
+                    {c.u > 0 && <span>{formatRelativeTime(c.u)}</span>}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-2 flex-wrap pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <button
+                    onClick={() => openExternalUrl(apkMirrorUrlFor(c.p))}
+                    className="smedia-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
+                  >
+                    <ExternalLink className="w-3 h-3" /> APKMirror
+                  </button>
+                  <button
+                    onClick={() => openExternalUrl(apkPureUrlFor(c.p))}
+                    className="smedia-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
+                  >
+                    <ExternalLink className="w-3 h-3" /> APKPure
+                  </button>
+                  <button
+                    onClick={() => setDetailApp(c)}
+                    className="smedia-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
+                  >
+                    <Layers className="w-3 h-3" /> Details
+                  </button>
+                  <button
+                    onClick={() =>
+                      onOpenMerger({
+                        appId: slugifyId(c.n, c.p),
+                        appName: c.n,
+                        packageName: c.p,
+                        category: c.c,
+                        bundles: c.b.slice(0, 4).map((b) => b.r),
+                      })
+                    }
+                    className="smedia-btn-primary px-3 py-1.5 text-xs ml-auto flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Combine className="w-3.5 h-3.5" /> Add to Pipeline
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Load More Pagination */}
+      {remainingCount > 0 && (
+        <div className="pt-2 pb-6 flex justify-center">
+          <button
+            onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+            className="smedia-btn-secondary px-6 py-2.5 text-xs font-semibold cursor-pointer tabular-nums"
+          >
+            Load more ({remainingCount.toLocaleString()} remaining)
+          </button>
+        </div>
+      )}
+
+      {/* App Detail Drawer */}
+      {detailApp && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          style={{ background: 'rgba(13, 17, 16, 0.72)', backdropFilter: 'blur(3px)' }}
+          onClick={() => setDetailApp(null)}
+        >
+          <div
+            className="w-full max-w-lg h-full overflow-y-auto border-l p-6 space-y-5 flex flex-col"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <AppIcon src={detailApp.i} alt={detailApp.n} fallback={detailApp.n} />
+                <div className="min-w-0">
+                  <h3 className="text-lg font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                    {detailApp.n}
+                  </h3>
+                  <div className="text-xs font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+                    {detailApp.p}
+                  </div>
+                  <div className="text-xs font-mono truncate mt-0.5" style={{ color: 'var(--accent-emerald-bright)' }}>
+                    Side-by-side: {detailApp.sp}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setDetailApp(null)}
+                className="smedia-btn-secondary p-2 cursor-pointer"
+                aria-label="Close details"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span className="px-2.5 py-1 rounded-lg" style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}>
+                {detailApp.c}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg tabular-nums" style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}>
+                {detailApp.bc} patch bundles
+              </span>
+              <span className="px-2.5 py-1 rounded-lg tabular-nums" style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}>
+                {detailApp.pc.toLocaleString()} total patches
+              </span>
+              {detailApp.ins > 0 && (
+                <span className="px-2.5 py-1 rounded-lg tabular-nums" style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}>
+                  {formatCompactCount(detailApp.ins)} installs
+                </span>
+              )}
+            </div>
+
+            {detailApp.vs && detailApp.vs.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  Compatible stock versions
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {detailApp.vs.map((v) => (
+                    <span
+                      key={v}
+                      className="text-[11px] font-mono px-2 py-0.5 rounded-md"
+                      style={{ background: 'var(--bg-raised)', color: 'var(--text-secondary)' }}
+                    >
+                      v{v.replace(/^v/, '')}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                Top compatible patch bundles
+              </div>
+              <div className="space-y-2">
+                {detailApp.b.map((b) => (
+                  <div
+                    key={b.r}
+                    className="smedia-raised rounded-xl p-3 flex items-center justify-between gap-2 border"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                          {b.n}
+                        </span>
+                        {b.o === 1 && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded font-semibold"
+                            style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald-bright)' }}
+                          >
+                            Official
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono truncate" style={{ color: 'var(--text-muted)' }}>
+                        {b.r} · {b.pc} patches · {formatCompactCount(b.s) || b.s} stars
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => openExternalUrl(`https://github.com/${b.r}`)}
+                      className="smedia-btn-secondary p-1.5 cursor-pointer shrink-0"
+                      title="Open GitHub repository"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-3 mt-auto border-t space-y-2" style={{ borderColor: 'var(--border-subtle)' }}>
+              <button
+                onClick={() => {
+                  const target = detailApp;
+                  setDetailApp(null);
+                  onOpenMerger({
+                    appId: slugifyId(target.n, target.p),
+                    appName: target.n,
+                    packageName: target.p,
+                    category: target.c,
+                    bundles: target.b.slice(0, 5).map((b) => b.r),
+                  });
+                }}
+                className="smedia-btn-primary w-full py-2.5 text-xs flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Combine className="w-4 h-4" /> Merge All Top Bundles in Pipeline
+              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => openExternalUrl(apkMirrorUrlFor(detailApp.p))}
+                  className="smedia-btn-secondary py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> APKMirror
+                </button>
+                <button
+                  onClick={() => openExternalUrl(apkPureUrlFor(detailApp.p))}
+                  className="smedia-btn-secondary py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> APKPure
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

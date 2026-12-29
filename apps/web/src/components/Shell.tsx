@@ -19,6 +19,7 @@ interface SidebarProps {
   onSelect: (tab: NavTab) => void;
   manifest: SMediaManifest | null;
   manifestSource: string;
+  totalAppsCount: number;
   communityCount: number;
   adbDevices: AdbDevice[];
   appVersion: string;
@@ -40,6 +41,7 @@ export function Sidebar({
   onSelect,
   manifest,
   manifestSource,
+  totalAppsCount,
   communityCount,
   adbDevices,
   appVersion,
@@ -135,7 +137,7 @@ export function Sidebar({
         <div className="flex items-center justify-between text-[11px]">
           <span style={{ color: 'var(--text-muted)' }}>Apps indexed</span>
           <span className="font-semibold tabular-nums" style={{ color: 'var(--accent-emerald-bright)' }}>
-            {manifest?.apps.length ?? 0}
+            {totalAppsCount.toLocaleString()}
           </span>
         </div>
         {window.smediaDesktop?.isDesktop && (

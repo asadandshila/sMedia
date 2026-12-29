@@ -1,4 +1,5 @@
 import type {
+  AppsCatalog,
   CommunityBundle,
   PipelineConfig,
   SMediaManifest,
@@ -6,7 +7,6 @@ import type {
 } from '../types';
 
 const CONFIG_KEY = 'smedia-pipeline-config-v2';
-const CATALOG_CACHE_KEY = 'smedia-community-catalog-v2';
 const CATALOG_URL = 'https://morphe-patches.software/data/catalog.json';
 
 function detectGitHubPagesRepo(): string {
@@ -54,7 +54,7 @@ export function compareSemver(a: string, b: string): number {
   return 0;
 }
 
-export const WEB_APP_VERSION = '2.3.0';
+export const WEB_APP_VERSION = '2.4.0';
 
 export function savePipelineConfig(cfg: PipelineConfig): void {
   localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
@@ -138,24 +138,72 @@ export async function fetchManifest(config: PipelineConfig): Promise<{
 }
 
 /**
- * Loads and caches the live 965+ community patch bundles catalog from morphe-patches.software.
+ * Loads the full compact catalog (2,569+ apps & 971+ patch bundles).
+ * Prefers local/static ./apps-catalog.json (instant on Reverhost, GitHub Pages & Desktop),
+ * or custom GitHub repo raw file if the user switched repositories.
  */
-export async function fetchCommunityBundles(force = false): Promise<CommunityBundle[]> {
-  if (!force) {
-    try {
-      const cached = localStorage.getItem(CATALOG_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as { at: number; items: CommunityBundle[] };
-        if (Date.now() - parsed.at < 30 * 60 * 1000 && Array.isArray(parsed.items)) {
-          return parsed.items;
-        }
-      }
-    } catch {
-      // ignore
-    }
+export async function fetchAppsCatalog(config: PipelineConfig, force = false): Promise<AppsCatalog> {
+  const candidates: string[] = [];
+  const cleanRepo = config.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+  const isCustomRepo =
+    Boolean(cleanRepo) &&
+    /^[^/]+\/[^/]+$/.test(cleanRepo) &&
+    !cleanRepo.includes('YOUR_GITHUB_USERNAME') &&
+    cleanRepo.toLowerCase() !== 'asadandshila/smedia';
+
+  if (isCustomRepo) {
+    candidates.push(`https://raw.githubusercontent.com/${cleanRepo}/main/apps/web/public/apps-catalog.json`);
+  }
+  candidates.push('./apps-catalog.json');
+  if (!isCustomRepo && cleanRepo && /^[^/]+\/[^/]+$/.test(cleanRepo)) {
+    candidates.push(`https://raw.githubusercontent.com/${cleanRepo}/main/apps/web/public/apps-catalog.json`);
   }
 
-  const res = await fetch(CATALOG_URL);
+  let lastErr: unknown = null;
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, { cache: force ? 'no-store' : 'default' });
+      if (!res.ok) continue;
+      const data = (await res.json()) as AppsCatalog;
+      if (data && Array.isArray(data.apps) && Array.isArray(data.bundles)) {
+        return data;
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Could not load apps-catalog.json');
+}
+
+export function catalogBundlesToCommunity(catalog: AppsCatalog): CommunityBundle[] {
+  return catalog.bundles.map((b) => ({
+    repo: b.r,
+    name: b.n || b.r.split('/')[1] || b.r,
+    author: b.r.split('/')[0] || '',
+    description: b.d || '',
+    patchCount: b.pc || 0,
+    stars: b.s || 0,
+    updatedAt: b.u || 0,
+    avatarUrl: b.av,
+    targetApps: Array.isArray(b.t) ? b.t : [],
+    isOfficial: Boolean(b.o),
+  }));
+}
+
+export function formatCompactCount(num?: number | null): string {
+  if (!num || num <= 0) return '';
+  if (num >= 1_000_000_000) return `${(num / 1_000_000_000).toFixed(num >= 10_000_000_000 ? 0 : 1)}B`;
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(num >= 10_000_000 ? 0 : 1)}M`;
+  if (num >= 1_000) return `${(num / 1_000).toFixed(num >= 10_000 ? 0 : 1)}K`;
+  return String(num);
+}
+
+/**
+ * Loads the live 970+ community patch bundles catalog from morphe-patches.software.
+ * Never capped to 400 items — keeps the full live index in memory.
+ */
+export async function fetchCommunityBundles(): Promise<CommunityBundle[]> {
+  const res = await fetch(CATALOG_URL, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Catalog fetch failed (${res.status})`);
   const data = (await res.json()) as {
     bundles?: Array<{
@@ -222,13 +270,6 @@ export async function fetchCommunityBundles(force = false): Promise<CommunityBun
     if (!a.isOfficial && b.isOfficial) return 1;
     return b.stars - a.stars || b.updatedAt - a.updatedAt;
   });
-
-  // Cache a compact top slice in localStorage so quota isn't exceeded
-  try {
-    localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ at: Date.now(), items: items.slice(0, 400) }));
-  } catch {
-    // ignore storage quota errors
-  }
 
   return items;
 }
