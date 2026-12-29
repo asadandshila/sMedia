@@ -1,0 +1,315 @@
+{
+  "lastCheckedAt": "2026-12-29T19:37:23.537Z",
+  "repos": {
+    "MorpheApp/morphe-desktop": {
+      "label": "Morphe Desktop CLI",
+      "kind": "cli",
+      "tag": "v2.9.0",
+      "releaseUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0",
+      "publishedAt": "2026-12-27T12:46:17Z",
+      "updatedAt": "2026-12-29T19:37:19.580Z"
+    },
+    "MorpheApp/morphe-patches": {
+      "label": "Morphe Official Patches",
+      "kind": "patches",
+      "tag": "v2.8.0",
+      "releaseUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0",
+      "publishedAt": "2026-12-25T12:28:12Z",
+      "updatedAt": "2026-12-29T19:37:19.818Z"
+    },
+    "crimera/piko": {
+      "label": "Piko (X / Instagram)",
+      "kind": "patches",
+      "tag": "v3.13.0",
+      "releaseUrl": "https://github.com/crimera/piko/releases/tag/v3.13.0",
+      "publishedAt": "2026-12-24T11:03:01Z",
+      "updatedAt": "2026-12-29T19:37:20.022Z"
+    },
+    "spicetify/morphe-patches": {
+      "label": "Spicetify Morphe (Spotify)",
+      "kind": "patches",
+      "tag": "v1.4.0",
+      "releaseUrl": "https://github.com/spicetify/morphe-patches/releases/tag/v1.4.0",
+      "publishedAt": "2026-12-07T14:29:10Z",
+      "updatedAt": "2026-12-29T19:37:20.247Z"
+    },
+    "MorpheApp/morphe-microg": {
+      "label": "Morphe MicroG",
+      "kind": "companion",
+      "tag": "8.0.1",
+      "releaseUrl": "https://github.com/MorpheApp/morphe-microg/releases/tag/8.0.1",
+      "publishedAt": "2026-12-27T18:17:02Z",
+      "updatedAt": "2026-12-29T19:37:20.422Z"
+    },
+    "ReVanced/GmsCore": {
+      "label": "ReVanced GmsCore",
+      "kind": "companion",
+      "tag": "v0.3.13.2.250932",
+      "releaseUrl": "https://github.com/ReVanced/GmsCore/releases/tag/v0.3.13.2.250932",
+      "publishedAt": "2026-02-16T01:57:27Z",
+      "updatedAt": "2026-12-29T19:37:20.638Z"
+    },
+    "REAndroid/APKEditor": {
+      "label": "APKEditor (Bundle Merger)",
+      "kind": "tool",
+      "tag": "V1.4.9",
+      "releaseUrl": "https://github.com/REAndroid/APKEditor/releases/tag/V1.4.9",
+      "publishedAt": "2026-05-19T11:25:01Z",
+      "updatedAt": "2026-12-29T19:37:20.788Z"
+    },
+    "EFForg/apkeep": {
+      "label": "EFF apkeep (Stock Fetcher)",
+      "kind": "tool",
+      "tag": "1.1.0",
+      "releaseUrl": "https://github.com/EFForg/apkeep/releases/tag/1.1.0",
+      "publishedAt": "2026-10-01T23:29:39Z",
+      "updatedAt": "2026-12-29T19:37:20.981Z"
+    },
+    "SysAdminDoc/HushGram": {
+      "label": "SysAdminDoc/HushGram",
+      "kind": "bundle",
+      "tag": "v0.0.27",
+      "releaseUrl": "https://github.com/SysAdminDoc/HushGram/releases/tag/v0.0.27",
+      "publishedAt": "2026-12-26T05:43:08Z",
+      "updatedAt": "2026-12-29T19:37:21.153Z"
+    },
+    "SysAdminDoc/HushFacebook": {
+      "label": "SysAdminDoc/HushFacebook",
+      "kind": "bundle",
+      "tag": "v0.29.0",
+      "releaseUrl": "https://github.com/SysAdminDoc/HushFacebook/releases/tag/v0.29.0",
+      "publishedAt": "2026-12-23T00:45:46Z",
+      "updatedAt": "2026-12-29T19:37:21.465Z"
+    },
+    "SysAdminDoc/HushMessenger": {
+      "label": "SysAdminDoc/HushMessenger",
+      "kind": "bundle",
+      "tag": "v0.35.0",
+      "releaseUrl": "https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.35.0",
+      "publishedAt": "2026-12-26T08:31:38Z",
+      "updatedAt": "2026-12-29T19:37:21.637Z"
+    },
+    "SysAdminDoc/HushThreads": {
+      "label": "SysAdminDoc/HushThreads",
+      "kind": "bundle",
+      "tag": "v0.0.20",
+      "releaseUrl": "https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.20",
+      "publishedAt": "2026-12-13T06:56:35Z",
+      "updatedAt": "2026-12-29T19:37:21.796Z"
+    },
+    "SysAdminDoc/HushFeed": {
+      "label": "SysAdminDoc/HushFeed",
+      "kind": "bundle",
+      "tag": "v0.90.0",
+      "releaseUrl": "https://github.com/SysAdminDoc/HushFeed/releases/tag/v0.90.0",
+      "publishedAt": "2026-12-23T20:51:11Z",
+      "updatedAt": "2026-12-29T19:37:21.957Z"
+    },
+    "arandomhooman/hoomans-morphe-patches": {
+      "label": "arandomhooman/hoomans-morphe-patches",
+      "kind": "bundle",
+      "tag": "v1.56.2",
+      "releaseUrl": "https://github.com/arandomhooman/hoomans-morphe-patches/releases/tag/v1.56.2",
+      "publishedAt": "2026-12-27T05:17:09Z",
+      "updatedAt": "2026-12-29T19:37:22.123Z"
+    },
+    "rushiforai/morphe-patches": {
+      "label": "rushiforai/morphe-patches",
+      "kind": "bundle",
+      "tag": "v1.25.0",
+      "releaseUrl": "https://github.com/rushiforai/morphe-patches/releases/tag/v1.25.0",
+      "publishedAt": "2026-12-28T01:12:09Z",
+      "updatedAt": "2026-12-29T19:37:22.288Z"
+    },
+    "HaiGH-Space/morphe-patches": {
+      "label": "HaiGH-Space/morphe-patches",
+      "kind": "bundle",
+      "tag": "v1.23.0",
+      "releaseUrl": "https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.23.0",
+      "publishedAt": "2026-12-29T09:48:29Z",
+      "updatedAt": "2026-12-29T19:37:22.459Z"
+    },
+    "hxreborn/morphe-patches": {
+      "label": "hxreborn/morphe-patches",
+      "kind": "bundle",
+      "tag": "v1.117.0",
+      "releaseUrl": "https://github.com/hxreborn/morphe-patches/releases/tag/v1.117.0",
+      "publishedAt": "2026-12-29T13:56:10Z",
+      "updatedAt": "2026-12-29T19:37:22.622Z"
+    },
+    "SysAdminDoc/HushTelegram": {
+      "label": "SysAdminDoc/HushTelegram",
+      "kind": "bundle",
+      "tag": "v0.0.29",
+      "releaseUrl": "https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.29",
+      "publishedAt": "2026-12-12T23:11:14Z",
+      "updatedAt": "2026-12-29T19:37:22.826Z"
+    },
+    "VenusIsJaded/Venus-Patches": {
+      "label": "VenusIsJaded/Venus-Patches",
+      "kind": "bundle",
+      "tag": "v1.21.1",
+      "releaseUrl": "https://github.com/VenusIsJaded/Venus-Patches/releases/tag/v1.21.1",
+      "publishedAt": "2026-11-03T09:15:56Z",
+      "updatedAt": "2026-12-29T19:37:23.015Z"
+    },
+    "kondratjev/morphe-patches": {
+      "label": "kondratjev/morphe-patches",
+      "kind": "bundle",
+      "tag": "v1.31.0",
+      "releaseUrl": "https://github.com/kondratjev/morphe-patches/releases/tag/v1.31.0",
+      "publishedAt": "2026-12-27T20:22:15Z",
+      "updatedAt": "2026-12-29T19:37:23.198Z"
+    },
+    "browzomje/browzomje-patches": {
+      "label": "browzomje/browzomje-patches",
+      "kind": "bundle",
+      "tag": "v1.23.0",
+      "releaseUrl": "https://github.com/browzomje/browzomje-patches/releases/tag/v1.23.0",
+      "publishedAt": "2026-12-09T16:55:39Z",
+      "updatedAt": "2026-12-29T19:37:23.374Z"
+    },
+    "PrathxmOp/Prathxm-Patches": {
+      "label": "PrathxmOp/Prathxm-Patches",
+      "kind": "bundle",
+      "tag": "v1.22.0",
+      "releaseUrl": "https://github.com/PrathxmOp/Prathxm-Patches/releases/tag/v1.22.0",
+      "publishedAt": "2026-12-05T21:28:25Z",
+      "updatedAt": "2026-12-29T19:37:23.537Z"
+    }
+  },
+  "lastChanges": [
+    {
+      "repo": "MorpheApp/morphe-desktop",
+      "label": "Morphe Desktop CLI",
+      "from": null,
+      "to": "v2.9.0"
+    },
+    {
+      "repo": "MorpheApp/morphe-patches",
+      "label": "Morphe Official Patches",
+      "from": null,
+      "to": "v2.8.0"
+    },
+    {
+      "repo": "crimera/piko",
+      "label": "Piko (X / Instagram)",
+      "from": null,
+      "to": "v3.13.0"
+    },
+    {
+      "repo": "spicetify/morphe-patches",
+      "label": "Spicetify Morphe (Spotify)",
+      "from": null,
+      "to": "v1.4.0"
+    },
+    {
+      "repo": "MorpheApp/morphe-microg",
+      "label": "Morphe MicroG",
+      "from": null,
+      "to": "8.0.1"
+    },
+    {
+      "repo": "ReVanced/GmsCore",
+      "label": "ReVanced GmsCore",
+      "from": null,
+      "to": "v0.3.13.2.250932"
+    },
+    {
+      "repo": "REAndroid/APKEditor",
+      "label": "APKEditor (Bundle Merger)",
+      "from": null,
+      "to": "V1.4.9"
+    },
+    {
+      "repo": "EFForg/apkeep",
+      "label": "EFF apkeep (Stock Fetcher)",
+      "from": null,
+      "to": "1.1.0"
+    },
+    {
+      "repo": "SysAdminDoc/HushGram",
+      "label": "SysAdminDoc/HushGram",
+      "from": null,
+      "to": "v0.0.27"
+    },
+    {
+      "repo": "SysAdminDoc/HushFacebook",
+      "label": "SysAdminDoc/HushFacebook",
+      "from": null,
+      "to": "v0.29.0"
+    },
+    {
+      "repo": "SysAdminDoc/HushMessenger",
+      "label": "SysAdminDoc/HushMessenger",
+      "from": null,
+      "to": "v0.35.0"
+    },
+    {
+      "repo": "SysAdminDoc/HushThreads",
+      "label": "SysAdminDoc/HushThreads",
+      "from": null,
+      "to": "v0.0.20"
+    },
+    {
+      "repo": "SysAdminDoc/HushFeed",
+      "label": "SysAdminDoc/HushFeed",
+      "from": null,
+      "to": "v0.90.0"
+    },
+    {
+      "repo": "arandomhooman/hoomans-morphe-patches",
+      "label": "arandomhooman/hoomans-morphe-patches",
+      "from": null,
+      "to": "v1.56.2"
+    },
+    {
+      "repo": "rushiforai/morphe-patches",
+      "label": "rushiforai/morphe-patches",
+      "from": null,
+      "to": "v1.25.0"
+    },
+    {
+      "repo": "HaiGH-Space/morphe-patches",
+      "label": "HaiGH-Space/morphe-patches",
+      "from": null,
+      "to": "v1.23.0"
+    },
+    {
+      "repo": "hxreborn/morphe-patches",
+      "label": "hxreborn/morphe-patches",
+      "from": null,
+      "to": "v1.117.0"
+    },
+    {
+      "repo": "SysAdminDoc/HushTelegram",
+      "label": "SysAdminDoc/HushTelegram",
+      "from": null,
+      "to": "v0.0.29"
+    },
+    {
+      "repo": "VenusIsJaded/Venus-Patches",
+      "label": "VenusIsJaded/Venus-Patches",
+      "from": null,
+      "to": "v1.21.1"
+    },
+    {
+      "repo": "kondratjev/morphe-patches",
+      "label": "kondratjev/morphe-patches",
+      "from": null,
+      "to": "v1.31.0"
+    },
+    {
+      "repo": "browzomje/browzomje-patches",
+      "label": "browzomje/browzomje-patches",
+      "from": null,
+      "to": "v1.23.0"
+    },
+    {
+      "repo": "PrathxmOp/Prathxm-Patches",
+      "label": "PrathxmOp/Prathxm-Patches",
+      "from": null,
+      "to": "v1.22.0"
+    }
+  ]
+}
