@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
       JSON.stringify({
         status: 'ok',
         app: 'sMedia',
-        version: '2.1.0',
+        version: '2.2.0',
         repo: 'asadandshila/sMedia',
       })
     );

@@ -169,6 +169,8 @@ object SMediaRepository {
             for (i in 0 until arr.length()) {
                 val a = arr.optJSONObject(i) ?: continue
                 val pkg = a.optString("packageName")
+                val patchedPkg = a.optString("patchedPackageName").takeIf { it.isNotBlank() && it != "null" }
+                val isSideBySide = a.optBoolean("sideBySide", false) || (patchedPkg != null && patchedPkg != pkg)
                 val variants = mutableListOf<ManifestVariant>()
                 a.optJSONArray("variants")?.let { varr ->
                     for (j in 0 until varr.length()) {
@@ -198,6 +200,8 @@ object SMediaRepository {
                     StoreApp(
                         id = a.optString("id"),
                         packageName = pkg,
+                        patchedPackageName = patchedPkg,
+                        sideBySide = isSideBySide,
                         name = a.optString("name"),
                         category = a.optString("category"),
                         description = a.optString("description"),
@@ -207,6 +211,7 @@ object SMediaRepository {
                         apkPureUrl = a.optString("apkPureUrl", "https://apkpure.com/search?q=$pkg"),
                         variants = variants,
                         installedVersion = getInstalledVersion(context, pkg),
+                        patchedInstalledVersion = if (patchedPkg != null && patchedPkg != pkg) getInstalledVersion(context, patchedPkg) else null,
                     )
                 )
             }

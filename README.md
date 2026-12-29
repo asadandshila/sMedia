@@ -4,6 +4,15 @@
 
 ---
 
+## What's New in v2.2.0
+
+- **Side-by-Side Package Renaming (`smedia.<appname>.com`)**
+  - Every patchable app (YouTube → `smedia.youtube.com`, YouTube Music → `smedia.youtubemusic.com`, Reddit → `smedia.reddit.com`, TikTok → `smedia.tiktok.com`, Spotify → `smedia.spotify.com`, X → `smedia.twitter.com`, etc.) automatically installs **alongside the original app** without uninstalling or replacing it.
+  - **Companions preserved**: `Morphe MicroG` (`app.morphe.android.gms`) and `ReVanced GmsCore` (`app.revanced.android.gms`) keep their exact package IDs so Google sign-in continues working seamlessly.
+  - **CI Pipeline**: Uses Morphe's `Clone app` (`-OpackageName=smedia.<app>.com -OupdatePermissions=true -OupdateProviders=true`) and ReVanced's `Change package name` (`-OpackageName=smedia.<app>.com`) on the final build stage.
+  - **Desktop (`sMedia.exe`)**: One-click **"Clone side-by-side as `smedia.<app>.com`"** right inside the drag-and-drop bundle modal (auto-merges `.apkm`/`.apks`/`.xapk` via APKEditor first if needed).
+  - **Android (`sMedia.apk`)**: Tracks **both** installed versions simultaneously (`Original vX • sMedia vY`).
+
 ## What's New in v2.1.0
 
 - **Full Split-Bundle Support (`.apk`, `.apkm`, `.apks`, `.xapk`)**

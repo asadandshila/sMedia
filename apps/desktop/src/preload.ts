@@ -37,6 +37,12 @@ contextBridge.exposeInMainWorld('smediaDesktop', {
     ipcRenderer.invoke('bundle:readBytes', filePath) as Promise<Uint8Array>,
   mergeBundle: (filePath: string) =>
     ipcRenderer.invoke('bundle:merge', filePath) as Promise<{ ok: boolean; mergedPath: string; version: string }>,
+  cloneBundlePackage: (payload: { filePath: string; targetPackageName: string }) =>
+    ipcRenderer.invoke('bundle:clonePackage', payload) as Promise<{
+      ok: boolean;
+      clonedPath: string;
+      packageName: string;
+    }>,
   fetchLink: (url: string) =>
     ipcRenderer.invoke('link:fetch', url),
   setDownloadsWatch: (enabled: boolean) =>

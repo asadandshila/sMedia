@@ -17,6 +17,8 @@ data class ManifestVariant(
 data class StoreApp(
     val id: String,
     val packageName: String,
+    val patchedPackageName: String? = null,
+    val sideBySide: Boolean = false,
     val name: String,
     val category: String,
     val description: String,
@@ -26,8 +28,10 @@ data class StoreApp(
     val apkPureUrl: String,
     val variants: List<ManifestVariant>,
     val installedVersion: String? = null,
+    val patchedInstalledVersion: String? = null,
 ) {
     val isInstalled: Boolean get() = !installedVersion.isNullOrBlank()
+    val isPatchedInstalled: Boolean get() = !patchedInstalledVersion.isNullOrBlank()
     val hasReadyApk: Boolean get() = variants.any { it.status == "ready" && !it.downloadUrl.isNullOrBlank() }
 }
 

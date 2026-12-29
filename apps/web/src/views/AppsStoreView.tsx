@@ -284,6 +284,11 @@ export function AppsStoreView({
                     <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
                       {app.packageName}
                     </div>
+                    {app.sideBySide && app.patchedPackageName && app.patchedPackageName !== app.packageName && (
+                      <div className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--accent-emerald-bright)' }}>
+                        Side-by-side: {app.patchedPackageName}
+                      </div>
+                    )}
                   </div>
                 </div>
 

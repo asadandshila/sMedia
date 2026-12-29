@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolveLatestRelease } from './github-utils.mjs';
+import { toSMediaPackageName } from './package-name.mjs';
 
 function parseArgs(argv) {
   const opts = {};
@@ -67,6 +68,10 @@ for (const tr of matrix.trackedRepos || []) {
 const updates = [];
 const appsOut = matrix.apps.map((app) => {
   const prevApp = prevManifest?.apps?.find((x) => x.id === app.id);
+  const isCompanion = app.category === 'Companions' || app.stockSource?.type === 'github-release';
+  const appPatchedPkg = isCompanion
+    ? app.packageName
+    : app.patchedPackageName || toSMediaPackageName(app.id || app.name);
 
   const variantsOut = app.variants.map((variant) => {
     const key = `${app.id}:${variant.id}`;
@@ -104,6 +109,7 @@ const appsOut = matrix.apps.map((app) => {
         status: ciMeta.status,
         version: ciMeta.version || app.recommendedVersion || 'latest',
         patcherVersion: ciMeta.patcherVersion || null,
+        patchedPackageName: ciMeta.patchedPackageName || appPatchedPkg,
         bundles: ciMeta.bundles || [],
         fileName: ciMeta.fileName || null,
         fileSize: ciMeta.fileSize || 0,
@@ -169,10 +175,13 @@ const appsOut = matrix.apps.map((app) => {
       id: variant.id,
       label: variant.label,
       patcher: variant.patcher,
-      features: variant.features || [],
+      features: isCompanion
+        ? variant.features || []
+        : Array.from(new Set([...(variant.features || []), `Side-by-Side (${appPatchedPkg})`])),
       stages: variant.stages || [],
       status: 'awaiting-stock-apk',
       version: app.recommendedVersion || 'latest',
+      patchedPackageName: variant.patchedPackageName || appPatchedPkg,
       patcherVersion:
         variant.patcher === 'revanced'
           ? patcherVersions['revanced-cli']?.version || null
@@ -190,6 +199,8 @@ const appsOut = matrix.apps.map((app) => {
   return {
     id: app.id,
     packageName: app.packageName,
+    patchedPackageName: appPatchedPkg,
+    sideBySide: !isCompanion,
     name: app.name,
     category: app.category,
     description: app.description,
@@ -227,6 +238,7 @@ const manifest = {
   releaseTag,
   stockReleaseTag: matrix.stockReleaseTag || 'stock-apks',
   acceptedFormats: matrix.acceptedFormats || ['apk', 'apkm', 'apks', 'xapk'],
+  sideBySide: matrix.sideBySide || { enabled: true, pattern: 'smedia.{app}.com' },
   categories: matrix.categories,
   patchers: matrix.patchers.map((p) => ({
     ...p,

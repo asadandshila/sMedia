@@ -536,10 +536,26 @@ private fun AppsScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(app.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(app.packageName, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        if (app.sideBySide && !app.patchedPackageName.isNullOrBlank()) {
+                                            Text(
+                                                "Side-by-side: ${app.patchedPackageName}",
+                                                fontSize = 10.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        val statusText = when {
+                                            app.isInstalled && app.isPatchedInstalled -> "Original v${app.installedVersion} • sMedia v${app.patchedInstalledVersion}"
+                                            app.isPatchedInstalled -> "sMedia v${app.patchedInstalledVersion} installed"
+                                            app.isInstalled -> "Original v${app.installedVersion} • ${app.category}"
+                                            else -> app.category
+                                        }
                                         Text(
-                                            if (app.isInstalled) "Installed v${app.installedVersion} • ${app.category}" else app.category,
+                                            statusText,
                                             fontSize = 11.sp,
-                                            color = if (app.isInstalled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = if (app.isInstalled || app.isPatchedInstalled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -741,8 +757,8 @@ private fun SettingsScreen(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("sMedia v2.1.0", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("Supports .apk, .apkm, .apks, and .xapk split bundles, drag-and-drop, share/open intents, and direct link auto-loading.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("sMedia v2.2.0", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text("Side-by-side package cloning (smedia.<app>.com), split bundles (.apk/.apkm/.apks/.xapk), drag-and-drop, and direct link auto-loading.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { onOpenUrl("https://morphe-patches.software/") }, contentPadding = PaddingValues(0.dp)) {
                         Text("Browse morphe-patches.software")
                     }

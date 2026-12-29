@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cleanRepoSlug, computeSha256, downloadFile, resolveLatestRelease } from './github-utils.mjs';
+import { isValidAndroidPackage, toSMediaPackageName } from './package-name.mjs';
 
 const SUPPORTED_EXTS = ['apk', 'apkm', 'apks', 'xapk'];
 
@@ -288,6 +289,29 @@ async function main() {
   // Merge split bundle (.apkm / .apks / .xapk) into a single universal .apk before patching
   const merged = await mergeSplitBundleIfNeeded(stock.path, tempRoot);
 
+  // Side-by-side package renaming: smedia.<appname>.com
+  const sideBySideEnabled =
+    variant.sideBySide !== undefined
+      ? Boolean(variant.sideBySide)
+      : app.sideBySide !== undefined
+        ? Boolean(app.sideBySide)
+        : matrix.sideBySide?.enabled !== false;
+
+  const rawTargetPkg =
+    opts['package-name'] ||
+    variant.patchedPackageName ||
+    app.patchedPackageName ||
+    toSMediaPackageName(app.id || app.name);
+
+  const targetPackageName =
+    sideBySideEnabled && isValidAndroidPackage(rawTargetPkg) && rawTargetPkg !== app.packageName
+      ? rawTargetPkg
+      : app.packageName;
+
+  if (sideBySideEnabled && targetPackageName !== app.packageName) {
+    console.log(`Side-by-side mode enabled: ${app.packageName} -> ${targetPackageName}`);
+  }
+
   const keystorePath =
     process.env.SMEDIA_KEYSTORE_PATH && fs.existsSync(process.env.SMEDIA_KEYSTORE_PATH)
       ? process.env.SMEDIA_KEYSTORE_PATH
@@ -314,7 +338,19 @@ async function main() {
       : path.join(tempRoot, `stage-${i}.apk`);
 
     const args = ['patch'];
-    for (const b of stage.bundles || []) {
+    const stageBundles = [...(stage.bundles || [])];
+    // Ensure Morphe official bundle is present on final stage when cloning so "Clone app" patch is available
+    if (
+      isFinal &&
+      sideBySideEnabled &&
+      targetPackageName !== app.packageName &&
+      stage.engine === 'morphe' &&
+      !stageBundles.some((b) => String(b).toLowerCase().includes('morpheapp/morphe-patches'))
+    ) {
+      stageBundles.push('MorpheApp/morphe-patches');
+    }
+
+    for (const b of stageBundles) {
       const resolved = await ensureBundle(b, stage.engine);
       args.push('-p', resolved.path);
       usedBundles.push(`${cleanRepoSlug(b)}@${resolved.version}`);
@@ -336,6 +372,20 @@ async function main() {
     for (const p of stage.includePatches || []) args.push('-e', p);
     for (const p of stage.excludePatches || []) args.push('-d', p);
     for (const [k, v] of Object.entries(stage.options || {})) args.push(`-O${k}=${v}`);
+
+    // Apply side-by-side package rename on the final stage
+    if (isFinal && sideBySideEnabled && targetPackageName !== app.packageName) {
+      if (stage.engine === 'morphe') {
+        args.push(
+          '-e', 'Clone app',
+          `-OpackageName=${targetPackageName}`,
+          `-OupdatePermissions=${matrix.sideBySide?.updatePermissions !== false ? 'true' : 'false'}`,
+          `-OupdateProviders=${matrix.sideBySide?.updateProviders !== false ? 'true' : 'false'}`
+        );
+      } else {
+        args.push('-e', 'Change package name', `-OpackageName=${targetPackageName}`);
+      }
+    }
 
     if (!isFinal) {
       args.push('--unsigned');
@@ -359,6 +409,9 @@ async function main() {
   writeMeta({
     appId: app.id,
     packageName: app.packageName,
+    originalPackageName: app.packageName,
+    patchedPackageName: targetPackageName,
+    sideBySide: sideBySideEnabled && targetPackageName !== app.packageName,
     appName: app.name,
     category: app.category,
     variantId: variant.id,

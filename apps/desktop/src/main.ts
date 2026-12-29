@@ -278,6 +278,48 @@ async function ensureApkEditorJar(toolsDir: string): Promise<{ jarPath: string; 
   return { jarPath: dest, version: tag };
 }
 
+async function ensureMorpheTools(toolsDir: string): Promise<{ cliJar: string; patchesMpp: string }> {
+  fs.mkdirSync(toolsDir, { recursive: true });
+
+  const resolveAndDownload = async (repo: string, extRegex: RegExp, prefix: string): Promise<string> => {
+    const existing = fs.readdirSync(toolsDir).filter((f) => f.startsWith(prefix) && extRegex.test(f)).sort().reverse();
+    if (existing.length > 0) return path.join(toolsDir, existing[0]);
+
+    const latestRes = await fetch(`https://github.com/${repo}/releases/latest`, {
+      redirect: 'follow',
+      headers: { 'User-Agent': 'sMedia-Desktop/2.2' },
+    });
+    const tagMatch = latestRes.url.match(/\/releases\/tag\/([^/?#]+)/);
+    if (!tagMatch) throw new Error(`Could not resolve latest release for ${repo}`);
+    const tag = decodeURIComponent(tagMatch[1]);
+    const assetsHtml = await (
+      await fetch(`https://github.com/${repo}/releases/expanded_assets/${encodeURIComponent(tag)}`, {
+        headers: { 'User-Agent': 'sMedia-Desktop/2.2' },
+      })
+    ).text();
+    const matches = Array.from(assetsHtml.matchAll(new RegExp(`href="(/${repo}/releases/download/[^"]+)"`, 'gi'))).map(
+      (m) => m[1]
+    );
+    const picked = matches.find((h) => extRegex.test(h));
+    if (!picked) throw new Error(`No matching asset found in ${repo} ${tag}`);
+    const dest = path.join(toolsDir, `${prefix}${path.basename(picked)}`);
+    const dlRes = await fetch(`https://github.com${picked}`, {
+      redirect: 'follow',
+      headers: { 'User-Agent': 'sMedia-Desktop/2.2' },
+    });
+    if (!dlRes.ok || !dlRes.body) throw new Error(`Download failed (${dlRes.status}) for ${repo}`);
+    const nodeStream = Readable.fromWeb(dlRes.body as unknown as import('node:stream/web').ReadableStream);
+    await pipeline(nodeStream, fs.createWriteStream(dest));
+    return dest;
+  };
+
+  const [cliJar, patchesMpp] = await Promise.all([
+    resolveAndDownload('MorpheApp/morphe-desktop', /-all\.jar$/i, 'morphe-cli-'),
+    resolveAndDownload('MorpheApp/morphe-patches', /\.mpp$/i, 'morphe-patches-'),
+  ]);
+  return { cliJar, patchesMpp };
+}
+
 function createWindow(webIndex: string, iconPath: string): void {
   mainWindow = new BrowserWindow({
     width: 1340,
@@ -420,6 +462,59 @@ if (!singleLock) {
       if (!fs.existsSync(mergedPath)) throw new Error('APKEditor did not produce a merged APK.');
       return { ok: true, mergedPath, version: editor.version };
     });
+
+    ipcMain.handle(
+      'bundle:clonePackage',
+      async (_ev, payload: { filePath: string; targetPackageName: string }) => {
+        const java = findJava();
+        if (!java) throw new Error('Java 21+ is required to rename package names locally.');
+        const pkg = String(payload.targetPackageName || '').trim();
+        if (!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(pkg)) {
+          throw new Error(`Invalid Android package name: "${pkg}"`);
+        }
+
+        let inputApk = payload.filePath;
+        const tempWork = path.join(os.tmpdir(), `smedia-clone-${Date.now()}`);
+        fs.mkdirSync(tempWork, { recursive: true });
+        try {
+          if (/\.(apkm|apks|xapk)$/i.test(inputApk)) {
+            const editor = await ensureApkEditorJar(toolsDir);
+            const merged = path.join(tempWork, 'merged.apk');
+            await execFileAsync(java, ['-jar', editor.jarPath, 'm', '-i', inputApk, '-o', merged], {
+              timeout: 180000,
+            });
+            inputApk = merged;
+          }
+
+          const { cliJar, patchesMpp } = await ensureMorpheTools(toolsDir);
+          const clonedPath = path.join(downloadsDir, `${pkg}.apk`);
+          const args = [
+            '-jar', cliJar, 'patch',
+            '-p', patchesMpp,
+            '--exclusive',
+            '-e', 'Clone app',
+            `-OpackageName=${pkg}`,
+            '-OupdatePermissions=true',
+            '-OupdateProviders=true',
+            '--force',
+            '-o', clonedPath,
+            '-t', path.join(tempWork, 'patch-tmp'),
+            inputApk,
+          ];
+          await execFileAsync(java, args, {
+            timeout: 300000,
+            maxBuffer: 10 * 1024 * 1024,
+            env: { ...process.env, MORPHE_DATA_DIR: path.join(toolsDir, 'morphe-data') },
+          });
+          if (!fs.existsSync(clonedPath)) {
+            throw new Error('Clone app patch did not produce an output APK.');
+          }
+          return { ok: true, clonedPath, packageName: pkg };
+        } finally {
+          try { fs.rmSync(tempWork, { recursive: true, force: true }); } catch { /* ignore */ }
+        }
+      }
+    );
 
     ipcMain.handle('link:fetch', async (_ev, url: string) => {
       try {

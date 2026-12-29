@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Combine,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { InspectedBundle } from '../services/bundleInspector';
 import { formatBytes, triggerBuildWorkflow, uploadStockBundleToGitHub } from '../services/feed';
+import { toSMediaPackageName } from '../services/packageName';
 import type { AdbDevice, MergerPrefill, PipelineConfig } from '../types';
 
 interface BundleDropModalProps {
@@ -39,9 +40,21 @@ export function BundleDropModal({
 }: BundleDropModalProps) {
   const [uploading, setUploading] = useState(false);
   const [merging, setMerging] = useState(false);
+  const [cloning, setCloning] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const [targetPkgName, setTargetPkgName] = useState(
+    bundle ? toSMediaPackageName(bundle.appName || bundle.packageName) : 'smedia.app.com'
+  );
   const [mergedPath, setMergedPath] = useState<string | null>(null);
   const [uploadedOk, setUploadedOk] = useState(false);
+
+  useEffect(() => {
+    if (bundle) {
+      setTargetPkgName(toSMediaPackageName(bundle.appName || bundle.packageName));
+      setMergedPath(null);
+      setUploadedOk(false);
+    }
+  }, [bundle?.fileName]);
 
   if (!bundle) return null;
 
@@ -89,6 +102,24 @@ export function BundleDropModal({
       onNotify(err instanceof Error ? err.message : 'Merge failed', 'error');
     } finally {
       setMerging(false);
+    }
+  };
+
+  const handleCloneLocally = async () => {
+    if (!bundle.filePath || !window.smediaDesktop?.cloneBundlePackage) return;
+    const cleanPkg = targetPkgName.trim() || toSMediaPackageName(bundle.appName);
+    setCloning(true);
+    try {
+      const res = await window.smediaDesktop.cloneBundlePackage({
+        filePath: mergedPath || bundle.filePath,
+        targetPackageName: cleanPkg,
+      });
+      setMergedPath(res.clonedPath);
+      onNotify(`Cloned side-by-side APK as ${res.packageName}!`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Clone failed', 'error');
+    } finally {
+      setCloning(false);
     }
   };
 
@@ -203,8 +234,32 @@ export function BundleDropModal({
           </div>
         )}
 
+        {/* Side-by-side target package name */}
+        <div className="space-y-1.5">
+          <label className="block text-xs font-medium" style={{ color: 'var(--accent-emerald-bright)' }}>
+            Side-by-side package name (installs alongside original)
+          </label>
+          <input
+            value={targetPkgName}
+            onChange={(e) => setTargetPkgName(e.target.value)}
+            placeholder="smedia.youtube.com"
+            className="smedia-input w-full px-3 py-2 text-xs font-mono"
+          />
+        </div>
+
         {/* Actions */}
         <div className="space-y-2.5">
+          {window.smediaDesktop?.isDesktop && bundle.filePath && (
+            <button
+              onClick={handleCloneLocally}
+              disabled={cloning}
+              className="smedia-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-2 cursor-pointer"
+              style={{ borderColor: 'var(--accent-emerald)', color: 'var(--accent-emerald-bright)' }}
+            >
+              {cloning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Package className="w-3.5 h-3.5" />}
+              {cloning ? `Cloning as ${targetPkgName}...` : `Clone side-by-side as ${targetPkgName}`}
+            </button>
+          )}
           <button
             onClick={handleUploadAndBuild}
             disabled={uploading}

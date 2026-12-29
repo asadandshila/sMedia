@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { commitMatrixEntryToGitHub, triggerBuildWorkflow } from '../services/feed';
+import { toSMediaPackageName } from '../services/packageName';
 import type { MergerPrefill, PipelineConfig } from '../types';
 
 interface UniversalMergerViewProps {
@@ -30,6 +31,8 @@ export function UniversalMergerView({ prefill, config, onNotify }: UniversalMerg
   const [stripLibs, setStripLibs] = useState('arm64-v8a');
   const [continueOnError, setContinueOnError] = useState(true);
   const [force, setForce] = useState(true);
+  const [sideBySide, setSideBySide] = useState(true);
+  const [patchedPackageName, setPatchedPackageName] = useState(() => toSMediaPackageName(prefill?.appName || 'youtube'));
   const [excludeText, setExcludeText] = useState('');
   const [featuresText, setFeaturesText] = useState(
     'Block Ads\nSponsorBlock & Return Dislike\nBackground Playback\nAMOLED Theme'
@@ -41,7 +44,10 @@ export function UniversalMergerView({ prefill, config, onNotify }: UniversalMerg
   useEffect(() => {
     if (!prefill) return;
     if (prefill.appId) setAppId(prefill.appId);
-    if (prefill.appName) setAppName(prefill.appName);
+    if (prefill.appName) {
+      setAppName(prefill.appName);
+      setPatchedPackageName(toSMediaPackageName(prefill.appName));
+    }
     if (prefill.packageName) setPackageName(prefill.packageName);
     if (prefill.category) setCategory(prefill.category);
     if (prefill.bundles && prefill.bundles.length > 0) {
@@ -52,6 +58,12 @@ export function UniversalMergerView({ prefill, config, onNotify }: UniversalMerg
   const matrixEntry = {
     id: appId.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') || 'custom-app',
     packageName: packageName.trim(),
+    ...(sideBySide
+      ? {
+          patchedPackageName: patchedPackageName.trim() || toSMediaPackageName(appName || appId),
+          sideBySide: true,
+        }
+      : { sideBySide: false }),
     name: appName.trim(),
     category,
     description: `Universal merged build for ${appName.trim()} combining ${bundles.length} patch bundle(s).`,
@@ -242,7 +254,24 @@ export function UniversalMergerView({ prefill, config, onNotify }: UniversalMerg
               <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="accent-emerald-500" />
               Force version compatibility (--force)
             </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={sideBySide} onChange={(e) => setSideBySide(e.target.checked)} className="accent-emerald-500" />
+              Side-by-side install (smedia.&lt;app&gt;.com)
+            </label>
           </div>
+          {sideBySide && (
+            <div>
+              <label className="block text-xs mb-1" style={{ color: 'var(--accent-emerald-bright)' }}>
+                Patched side-by-side package name
+              </label>
+              <input
+                value={patchedPackageName}
+                onChange={(e) => setPatchedPackageName(e.target.value)}
+                placeholder="smedia.youtube.com"
+                className="smedia-input w-full px-3 py-2 text-xs font-mono"
+              />
+            </div>
+          )}
         </section>
       </div>
 

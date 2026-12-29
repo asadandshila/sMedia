@@ -22,6 +22,7 @@ export interface ManifestVariant {
   status: 'ready' | 'awaiting-stock-apk' | 'failed';
   version: string;
   patcherVersion: string | null;
+  patchedPackageName?: string | null;
   sourceFormat?: string | null;
   mergedWithApkEditor?: boolean;
   bundles: string[];
@@ -36,6 +37,8 @@ export interface ManifestVariant {
 export interface ManifestApp {
   id: string;
   packageName: string;
+  patchedPackageName?: string | null;
+  sideBySide?: boolean;
   name: string;
   category: string;
   description: string;
@@ -158,6 +161,10 @@ declare global {
       }>;
       readBundleBytes: (filePath: string) => Promise<Uint8Array>;
       mergeBundle: (filePath: string) => Promise<{ ok: boolean; mergedPath: string; version: string }>;
+      cloneBundlePackage: (payload: {
+        filePath: string;
+        targetPackageName: string;
+      }) => Promise<{ ok: boolean; clonedPath: string; packageName: string }>;
       fetchLink: (url: string) => Promise<
         | {
             status: 'loaded';

@@ -9,6 +9,12 @@
     "apks",
     "xapk"
   ],
+  "sideBySide": {
+    "enabled": true,
+    "pattern": "smedia.{app}.com",
+    "updatePermissions": true,
+    "updateProviders": true
+  },
   "categories": [
     "Video",
     "Music",
@@ -108,6 +114,8 @@
     {
       "id": "youtube",
       "packageName": "com.google.android.youtube",
+      "patchedPackageName": "smedia.youtube.com",
+      "sideBySide": true,
       "name": "YouTube",
       "category": "Video",
       "description": "Ad-free YouTube with SponsorBlock, Return YouTube Dislike, background playback, swipe controls, and AMOLED black theme.",
@@ -184,6 +192,8 @@
     {
       "id": "youtube-music",
       "packageName": "com.google.android.apps.youtube.music",
+      "patchedPackageName": "smedia.youtubemusic.com",
+      "sideBySide": true,
       "name": "YouTube Music",
       "category": "Music",
       "description": "Ad-free YouTube Music with background playback, permanent repeat, high-quality audio unlocks, and AMOLED dark UI.",
@@ -253,6 +263,8 @@
     {
       "id": "tiktok",
       "packageName": "com.zhiliaoapp.musically",
+      "patchedPackageName": "smedia.tiktok.com",
+      "sideBySide": true,
       "name": "TikTok",
       "category": "Video",
       "description": "Watermark-free video downloads, feed ad blocking, playback speed controls, and region unlock.",
@@ -302,6 +314,8 @@
     {
       "id": "twitch",
       "packageName": "tv.twitch.android.app",
+      "patchedPackageName": "smedia.twitch.com",
+      "sideBySide": true,
       "name": "Twitch",
       "category": "Video",
       "description": "Block pre-roll and mid-roll stream ads, show deleted chat messages, and enable BTTV/FFZ emotes.",
@@ -334,6 +348,8 @@
     {
       "id": "spotify",
       "packageName": "com.spotify.music",
+      "patchedPackageName": "smedia.spotify.com",
+      "sideBySide": true,
       "name": "Spotify",
       "category": "Music",
       "description": "Cleaner Spotify experience with theme tweaks, removed clutter, and unlocked playback options.",
@@ -366,6 +382,8 @@
     {
       "id": "reddit",
       "packageName": "com.reddit.frontpage",
+      "patchedPackageName": "smedia.reddit.com",
+      "sideBySide": true,
       "name": "Reddit",
       "category": "Social",
       "description": "Ad-free Reddit feed with promoted posts removed, clean share links, screenshot popup disabled, and telemetry stripped.",
@@ -434,6 +452,8 @@
     {
       "id": "twitter",
       "packageName": "com.twitter.android",
+      "patchedPackageName": "smedia.twitter.com",
+      "sideBySide": true,
       "name": "X (Twitter)",
       "category": "Social",
       "description": "Hide promoted tweets, clean tracking links, unlock media downloads, and customize navigation tabs.",
@@ -482,6 +502,8 @@
     {
       "id": "instagram",
       "packageName": "com.instagram.android",
+      "patchedPackageName": "smedia.instagram.com",
+      "sideBySide": true,
       "name": "Instagram",
       "category": "Social",
       "description": "Hide feed and Reels ads, strip tracking parameters, and clean up distracting suggested posts.",
@@ -514,6 +536,8 @@
     {
       "id": "google-photos",
       "packageName": "com.google.android.apps.photos",
+      "patchedPackageName": "smedia.googlephotos.com",
+      "sideBySide": true,
       "name": "Google Photos",
       "category": "Productivity",
       "description": "Restore Pixel spoofing features, unlimited original-quality backup tweaks, and GmsCore compatibility.",
@@ -546,6 +570,8 @@
     {
       "id": "duolingo",
       "packageName": "com.duolingo",
+      "patchedPackageName": "smedia.duolingo.com",
+      "sideBySide": true,
       "name": "Duolingo",
       "category": "Productivity",
       "description": "Ad-free language lessons with fewer interruptions and optional streak/UI tweaks.",
