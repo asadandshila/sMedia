@@ -560,6 +560,27 @@ async function validateAndStoreStock(picked, ext, ver, compat, workDir, provider
     return null;
   }
 
+  const mergedStat = fs.statSync(mergedInfo.apkPath);
+  if (mergedStat.size < 1.5 * 1024 * 1024) {
+    console.warn(`Rejecting suspiciously small stock APK (${Math.round(mergedStat.size / 1024)} KB) for ${app.packageName}@${ver || 'latest'} — likely a stub.`);
+    return null;
+  }
+  const aapt2Check = findSdkBuildTool('aapt2');
+  if (aapt2Check) {
+    try {
+      const badging = execFileSync(aapt2Check, ['dump', 'badging', mergedInfo.apkPath], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      if (/versionName='[^']*CrOS[^']*'/i.test(badging)) {
+        console.warn(`Rejecting ChromeOS stub APK for ${app.packageName}@${ver || 'latest'}.`);
+        return null;
+      }
+    } catch {
+      // ignore badging warning here
+    }
+  }
+
   const sigCheck = verifyApkSignature(mergedInfo.apkPath, compat.signatures);
   if (sigCheck.checked && !sigCheck.ok) {
     console.warn(

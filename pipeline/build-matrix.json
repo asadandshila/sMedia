@@ -755,7 +755,7 @@
       "category": "Social",
       "description": "Ad-free Pinterest with promoted pin hiding, clean feed, and link sanitization via Browzomje (Morphe).",
       "iconUrl": "https://play-lh.googleusercontent.com/VExMwhu9Fe5kz72YnPWP6mHrNA5WfgZ-PJMnBnQmXFpLncTAOaaHtK4b8w7b2xxGxtqycDatYslVyNSLucl9QA=s128-rw",
-      "recommendedVersion": "latest",
+      "recommendedVersion": "14.11.0",
       "stockSource": {
         "type": "stock-release-tag",
         "assetName": "com.pinterest.apk",

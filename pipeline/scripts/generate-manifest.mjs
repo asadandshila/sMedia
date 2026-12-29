@@ -301,11 +301,16 @@ if (clientsRepo && !clientsRepo.includes('YOUR_GITHUB_USERNAME')) {
 }
 
 const signerSet = new Set();
+let anyV2 = false;
+let anyV3 = false;
 for (const a of appsOut) {
   for (const v of a.variants) {
     if (v.signerSha256) signerSet.add(v.signerSha256);
+    if (v.v2Signed) anyV2 = true;
+    if (v.v3Signed) anyV3 = true;
   }
 }
+const signingScheme = anyV2 && anyV3 ? 'v2+v3' : anyV3 ? 'v3' : 'v2';
 
 const manifest = {
   schemaVersion: 2,
@@ -316,7 +321,7 @@ const manifest = {
   acceptedFormats: matrix.acceptedFormats || ['apk', 'apkm', 'apks', 'xapk'],
   sideBySide: matrix.sideBySide || { enabled: true, pattern: 'smedia.{app}.com' },
   signing: {
-    scheme: 'v2+v3',
+    scheme: signingScheme,
     persistentKey: signerSet.size === 1,
     signerSha256: signerSet.size > 0 ? Array.from(signerSet)[0] : null,
   },

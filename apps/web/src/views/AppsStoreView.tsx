@@ -383,7 +383,7 @@ export function AppsStoreView({
                 style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald-bright)' }}
                 title={`Persistent signer SHA-256: ${manifest.signing.signerSha256}`}
               >
-                v2/v3 Signed · {manifest.signing.signerSha256.slice(0, 8)}
+                {manifest.signing.scheme.toUpperCase()} Signed · {manifest.signing.signerSha256.slice(0, 8)}
               </span>
             )}
             <button onClick={onOpenSettings} className="smedia-btn-secondary px-3 py-1.5 text-xs cursor-pointer">
