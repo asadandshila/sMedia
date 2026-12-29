@@ -1,0 +1,20 @@
+{
+  "name": "smedia",
+  "version": "2.0.0",
+  "private": true,
+  "description": "sMedia v2 — Standalone Multi-Platform APK Store & Automated GitHub Actions Universal Patch Pipeline",
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "pipeline:check": "node pipeline/scripts/check-updates.mjs --dry-run",
+    "pipeline:manifest": "node pipeline/scripts/generate-manifest.mjs --seed",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build:web": "npm --workspace=apps/web run build",
+    "build:desktop": "npm --prefix apps/desktop run build",
+    "build:all": "npm run pipeline:manifest && npm run build:web && npm run build:desktop"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

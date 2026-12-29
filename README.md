@@ -1,0 +1,47 @@
+# sMedia v2.1 — Standalone APK/Bundle Store & Automated GitHub Actions Pipeline
+
+**sMedia** is a **100% standalone** multi-platform Android APK & split-bundle suite (**Web**, **Windows `sMedia.exe`**, **Android `sMedia.apk`**) backed by **automated GitHub Actions CI/CD pipelines** that automatically detect new releases from **Morphe**, **ReVanced**, **Morphe MicroG**, **ReVanced GmsCore**, **APKEditor**, and community patchers, build ready-to-install APKs (including **Universal Merged** profiles), publish them to **GitHub Releases**, and serve direct `.apk` download links across every platform — **no local server required**.
+
+---
+
+## What's New in v2.1.0
+
+- **Full Split-Bundle Support (`.apk`, `.apkm`, `.apks`, `.xapk`)**
+  - **CI Pipeline**: `pipeline/scripts/build-app.mjs` checks all 4 extensions in your `stock-apks` GitHub Release and automatically merges `.apkm` / `.apks` / `.xapk` bundles into a universal `.apk` via **REAndroid/APKEditor** before running Morphe / ReVanced patches!
+  - **Desktop (`sMedia.exe`)**: Inspects splits & metadata (`info.json` / `manifest.json` / `aapt2`), merges split bundles locally to `.apk` via APKEditor, and installs multi-APK bundles directly via `adb install-multiple`.
+  - **Android (`sMedia.apk`)**: Unified `SplitApkInstaller` using Android's official `PackageInstaller.Session` API handles standalone `.apk` and split `.apkm`/`.apks`/`.xapk` bundles natively!
+- **Drag-and-Drop Everywhere**
+  - **Web & Desktop**: Drag any `.apk`, `.apkm`, `.apks`, or `.xapk` anywhere onto the window to inspect, merge, install via ADB (Desktop), or **cache once in your GitHub `stock-apks` vault & trigger CI builds**.
+  - **Android**: Open/Share `.apk`, `.apkm`, `.apks`, or `.xapk` directly into sMedia from Files/Chrome, or drag-and-drop in split-screen / tablet / DeX mode.
+- **Link Auto-Loader & Downloads Auto-Watch**
+  - Paste any **direct `.apk`/`.apkm`/`.apks`/`.xapk` or GitHub Release link** to auto-download, inspect (ZIP/APK magic byte check), and load immediately.
+  - Paste **APKMirror / APKPure** links: sMedia respects anti-bot protections (never bypassing Cloudflare/CAPTCHAs). When a site requires browser verification, sMedia opens the authentic page in your real browser, and on **Desktop** the **Watch Downloads (`ON`)** toggle automatically detects & loads the bundle the instant your browser finishes saving it — and caches it permanently in your GitHub `stock-apks` release so you never have to download it again!
+
+---
+
+## Standalone Deliverables (`dist/`)
+
+| Platform | Path | Highlights |
+| :--- | :--- | :--- |
+| **Web Store** | `dist/web/` | 100% static HTML/CSS/JS (`base: './'`). Drag-and-drop bundle inspector, link auto-loader, GitHub `stock-apks` uploader, Universal Merger, GitHub Pages ready. |
+| **Windows Desktop** | `dist/sMedia.exe` *(or `dist/sMedia-v2.1.exe` if prior instance open)* | Standalone portable x64 Electron app. Zero embedded server, native `webUtils.getPathForFile` drag-drop, APKEditor merge, `adb install-multiple`, Downloads auto-watcher, SHA-256 verification. |
+| **Android Manager** | `dist/sMedia.apk` | Signed release APK (`com.smedia.manager` v2.1.0, `versionCode: 3`). Native `PackageInstaller.Session` split-bundle installer, `ACTION_VIEW`/`ACTION_SEND` + drag-and-drop, inline link auto-loader. |
+
+---
+
+## Automated GitHub Actions Pipelines (`.github/workflows/`)
+
+- `check-updates.yml` — Polls upstream patchers & companions every 6 hours and automatically triggers `build-apks.yml`.
+- `build-apks.yml` — Parallel matrix with **APKEditor** split-bundle merging + **Universal Merged** multi-bundle patching; publishes APKs & `smedia-manifest.json` to `builds-latest`.
+- `deploy-web.yml` — Builds & deploys static Web Store to **GitHub Pages**.
+- `release-clients.yml` — Builds `sMedia.exe` (`windows-latest`) and `sMedia.apk` (`ubuntu-latest`) to `clients-latest`.
+
+---
+
+## One-Time GitHub Setup
+
+1. Push this repo to GitHub and replace `"YOUR_GITHUB_USERNAME/sMedia"` in `pipeline/build-matrix.json`.
+2. *(Optional)* Add signing secrets in **Settings → Secrets and variables → Actions**: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+3. Create a GitHub Release tagged **`stock-apks`** and upload (or drag-and-drop straight from sMedia!) authentic `.apk`, `.apkm`, `.apks`, or `.xapk` stock files named by package (e.g. `com.google.android.youtube.apkm`).
+4. Enable **Settings → Pages → Source: GitHub Actions**.
+5. Connect your `owner/repo` inside **Pipeline & Settings** on Web, `sMedia.exe`, or `sMedia.apk`.

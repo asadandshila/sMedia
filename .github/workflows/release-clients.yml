@@ -1,0 +1,106 @@
+name: Release Standalone Clients (sMedia.exe & sMedia.apk)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install & build static web UI
+        run: |
+          npm ci
+          npm --workspace=apps/web run build
+
+      - name: Install & build portable Windows sMedia.exe
+        working-directory: apps/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Upload sMedia.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-windows
+          path: apps/desktop/release/sMedia.exe
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+
+      - name: Decode Android signing keystore (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > apps/android/smedia-release.jks
+          else
+            keytool -genkeypair -v -keystore apps/android/smedia-release.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias smedia -storepass smedia123456 -keypass smedia123456 -dname "CN=sMedia, O=sMedia, C=US"
+          fi
+
+      - name: Build signed sMedia.apk
+        working-directory: apps/android
+        env:
+          SMEDIA_KS_PASS: ${{ secrets.KEYSTORE_PASSWORD || 'smedia123456' }}
+          SMEDIA_KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'smedia' }}
+          SMEDIA_KEY_PASS: ${{ secrets.KEY_PASSWORD || 'smedia123456' }}
+        run: |
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk sMedia.apk
+
+      - name: Upload sMedia.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-android
+          path: apps/android/sMedia.apk
+
+  publish:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download client artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: clients
+          merge-multiple: true
+
+      - name: Publish clients-latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: clients-latest
+          name: sMedia Standalone Clients (Latest)
+          body: |
+            Download standalone **sMedia.exe** (Windows Desktop) and **sMedia.apk** (Android Manager).
+          files: |
+            clients/sMedia.exe
+            clients/sMedia.apk
+          prerelease: false

@@ -1,0 +1,60 @@
+{
+  "name": "@smedia/desktop",
+  "version": "2.1.0",
+  "private": true,
+  "description": "sMedia v2 Desktop — Standalone Portable Windows APK Store & GitHub Actions Control",
+  "author": "sMedia",
+  "main": "build-ts/main.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "compile": "tsc -p tsconfig.json",
+    "build": "npm run compile && electron-builder --win portable --x64 --config.npmRebuild=false"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.2"
+  },
+  "build": {
+    "appId": "com.smedia.manager",
+    "productName": "sMedia",
+    "electronVersion": "35.7.5",
+    "npmRebuild": false,
+    "copyright": "sMedia Solo Studio",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "build-ts/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../web/dist",
+        "to": "web"
+      },
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "sMedia.exe"
+    }
+  }
+}

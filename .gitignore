@@ -1,0 +1,17 @@
+node_modules/
+dist/
+smedia-data/
+deploy/reverhost/public/
+.rever/
+apps/*/dist/
+apps/*/release/
+apps/desktop/build-ts/
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+apps/android/*.jks
+*.log
+.DS_Store
+Thumbs.db

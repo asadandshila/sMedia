@@ -1,0 +1,53 @@
+name: Check Patcher Updates
+
+on:
+  schedule:
+    # Automatically check all tracked patchers & companions every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: 'Trigger APK build even if no new patcher tag was detected'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check upstream patcher & companion releases
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node pipeline/scripts/check-updates.mjs
+
+      - name: Commit updated pipeline/state.json
+        if: steps.check.outputs.has_updates == 'true'
+        run: |
+          git config user.name "sMedia Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add pipeline/state.json
+          git diff --cached --quiet || git commit -m "chore(pipeline): detected updates - ${{ steps.check.outputs.summary }}"
+          git push
+
+      - name: Trigger automated APK build pipeline
+        if: steps.check.outputs.has_updates == 'true' || github.event.inputs.force_build == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Triggering build-apks.yml: ${{ steps.check.outputs.summary }}"
+          gh workflow run build-apks.yml \
+            --ref "${{ github.ref_name }}" \
+            -f force_rebuild="${{ github.event.inputs.force_build == 'true' }}"

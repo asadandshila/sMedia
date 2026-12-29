@@ -1,0 +1,952 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T06:42:30.268Z",
+  "repository": "asadandshila/sMedia",
+  "releaseTag": "builds-latest",
+  "stockReleaseTag": "stock-apks",
+  "acceptedFormats": [
+    "apk",
+    "apkm",
+    "apks",
+    "xapk"
+  ],
+  "categories": [
+    "Video",
+    "Music",
+    "Social",
+    "Productivity",
+    "Companions"
+  ],
+  "patchers": [
+    {
+      "id": "universal",
+      "name": "Universal Merged",
+      "description": "Multi-stage and multi-bundle recipes combining official Morphe, ReVanced, and top community patches into one conflict-safe APK.",
+      "repo": "MorpheApp/morphe-patches",
+      "accent": "emerald",
+      "latestVersion": "v2.8.0",
+      "cliVersion": "v2.9.0"
+    },
+    {
+      "id": "morphe",
+      "name": "Morphe Official",
+      "description": "Official Morphe bytecode patcher CLI and .mpp bundle with fast multi-bundle support.",
+      "repo": "MorpheApp/morphe-patches",
+      "cliRepo": "MorpheApp/morphe-desktop",
+      "accent": "emerald",
+      "latestVersion": "v2.8.0",
+      "cliVersion": "v2.9.0"
+    },
+    {
+      "id": "revanced",
+      "name": "ReVanced Official",
+      "description": "Official ReVanced patcher CLI and .rvp bundle supporting 60+ Android apps.",
+      "repo": "ReVanced/revanced-patches",
+      "cliRepo": "ReVanced/revanced-cli",
+      "accent": "plum",
+      "latestVersion": "v6.0.0",
+      "cliVersion": "v6.0.0"
+    },
+    {
+      "id": "community",
+      "name": "Community Bundles",
+      "description": "Third-party Morphe-compatible patch repositories indexed live from morphe-patches.software.",
+      "repo": "https://morphe-patches.software/",
+      "accent": "amber",
+      "latestVersion": null,
+      "cliVersion": null
+    }
+  ],
+  "apps": [
+    {
+      "id": "morphe-microg",
+      "packageName": "app.morphe.android.gms",
+      "name": "Morphe MicroG",
+      "category": "Companions",
+      "description": "Google Services companion required for signing into patched YouTube and YouTube Music built with Morphe.",
+      "iconUrl": "https://raw.githubusercontent.com/MorpheApp/.github/main/profile/assets/morphe-logo/morphe_logo_dark.svg",
+      "recommendedVersion": "latest",
+      "apkMirrorUrl": "https://www.apkmirror.com/?s=app.morphe.android.gms",
+      "apkPureUrl": "https://apkpure.com/search?q=app.morphe.android.gms",
+      "stockAssetName": null,
+      "variants": [
+        {
+          "id": "morphe",
+          "label": "Official Release",
+          "patcher": "morphe",
+          "features": [
+            "Google Account Sign-In",
+            "Non-root GMS",
+            "arm64-v8a optimized"
+          ],
+          "stages": [],
+          "status": "ready",
+          "version": "8.0.1",
+          "patcherVersion": "8.0.1",
+          "bundles": [
+            "MorpheApp/morphe-microg"
+          ],
+          "fileName": "microg-8.0.1-icon-arm64-v8a.apk",
+          "fileSize": 71,
+          "sha256": null,
+          "downloadUrl": "https://github.com/MorpheApp/morphe-microg/releases/download/8.0.1/microg-8.0.1-icon-arm64-v8a.apk",
+          "builtAt": "2026-12-29T06:42:30.267Z",
+          "note": "Direct authentic GitHub Release APK."
+        }
+      ]
+    },
+    {
+      "id": "revanced-gmscore",
+      "packageName": "app.revanced.android.gms",
+      "name": "ReVanced GmsCore",
+      "category": "Companions",
+      "description": "Google Services companion required for signing into patched YouTube and YouTube Music built with ReVanced.",
+      "iconUrl": null,
+      "recommendedVersion": "latest",
+      "apkMirrorUrl": "https://www.apkmirror.com/?s=app.revanced.android.gms",
+      "apkPureUrl": "https://apkpure.com/search?q=app.revanced.android.gms",
+      "stockAssetName": null,
+      "variants": [
+        {
+          "id": "revanced",
+          "label": "Official Release",
+          "patcher": "revanced",
+          "features": [
+            "Google Account Sign-In",
+            "Non-root GmsCore",
+            "Signed release"
+          ],
+          "stages": [],
+          "status": "ready",
+          "version": "v0.3.13.2.250932",
+          "patcherVersion": "v0.3.13.2.250932",
+          "bundles": [
+            "ReVanced/GmsCore"
+          ],
+          "fileName": "app.revanced.android.gms-250932004-hw-signed.apk",
+          "fileSize": 4357,
+          "sha256": null,
+          "downloadUrl": "https://github.com/ReVanced/GmsCore/releases/download/v0.3.13.2.250932/app.revanced.android.gms-250932004-hw-signed.apk",
+          "builtAt": "2026-12-29T06:42:30.267Z",
+          "note": "Direct authentic GitHub Release APK."
+        }
+      ]
+    },
+    {
+      "id": "youtube",
+      "packageName": "com.google.android.youtube",
+      "name": "YouTube",
+      "category": "Video",
+      "description": "Ad-free YouTube with SponsorBlock, Return YouTube Dislike, background playback, swipe controls, and AMOLED black theme.",
+      "iconUrl": "https://play-lh.googleusercontent.com/lMoItBgdPPVDJsNOVtP26EKHePkwBg-PkuY9NOrc-fumRtTFP4XhpUNk_22syN4Datc=s128-rw",
+      "recommendedVersion": "20.14.43",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/google-inc/youtube/",
+      "apkPureUrl": "https://apkpure.com/youtube/com.google.android.youtube",
+      "stockAssetName": "com.google.android.youtube.apk",
+      "variants": [
+        {
+          "id": "universal",
+          "label": "Universal Merged",
+          "patcher": "universal",
+          "features": [
+            "Block Video & Feed Ads",
+            "SponsorBlock & Return Dislike",
+            "Background Play & PiP",
+            "AMOLED Pure Black Theme",
+            "Swipe Volume / Brightness",
+            "Hide Shorts & Clutter"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "MorpheApp/morphe-patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "20.14.43",
+          "patcherVersion": "v2.8.0",
+          "bundles": [
+            "MorpheApp/morphe-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.youtube.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        },
+        {
+          "id": "morphe",
+          "label": "Morphe Official",
+          "patcher": "morphe",
+          "features": [
+            "Official Morphe defaults",
+            "GmsCore Support",
+            "SponsorBlock",
+            "Return YouTube Dislike"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "MorpheApp/morphe-patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": false,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "20.14.43",
+          "patcherVersion": "v2.8.0",
+          "bundles": [
+            "MorpheApp/morphe-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.youtube.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        },
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Official ReVanced defaults",
+            "GmsCore Support",
+            "Ad-free",
+            "SponsorBlock"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": false,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "20.14.43",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.youtube.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "youtube-music",
+      "packageName": "com.google.android.apps.youtube.music",
+      "name": "YouTube Music",
+      "category": "Music",
+      "description": "Ad-free YouTube Music with background playback, permanent repeat, high-quality audio unlocks, and AMOLED dark UI.",
+      "iconUrl": "https://play-lh.googleusercontent.com/GnYnQmOmr4P2aY_1J8bM8j3H7sQ9F3lX3u_6B8pR6Y8wR0h0N0i6Z0J6X6V6P6K6Q=s128-rw",
+      "recommendedVersion": "8.05.51",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/google-inc/youtube-music/",
+      "apkPureUrl": "https://apkpure.com/youtube-music/com.google.android.apps.youtube.music",
+      "stockAssetName": "com.google.android.apps.youtube.music.apk",
+      "variants": [
+        {
+          "id": "universal",
+          "label": "Universal Merged",
+          "patcher": "universal",
+          "features": [
+            "No Audio/Video Ads",
+            "Background Play",
+            "Permanent Repeat",
+            "Hide Get Music Premium",
+            "Bitrate Unlocks"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "MorpheApp/morphe-patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "8.05.51",
+          "patcherVersion": "v2.8.0",
+          "bundles": [
+            "MorpheApp/morphe-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.apps.youtube.music.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        },
+        {
+          "id": "morphe",
+          "label": "Morphe Official",
+          "patcher": "morphe",
+          "features": [
+            "Official Morphe defaults",
+            "GmsCore Support",
+            "Background Play"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "MorpheApp/morphe-patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": false,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "8.05.51",
+          "patcherVersion": "v2.8.0",
+          "bundles": [
+            "MorpheApp/morphe-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.apps.youtube.music.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        },
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Official ReVanced defaults",
+            "GmsCore Support",
+            "Ad-free"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": false,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "8.05.51",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.apps.youtube.music.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "tiktok",
+      "packageName": "com.zhiliaoapp.musically",
+      "name": "TikTok",
+      "category": "Video",
+      "description": "Watermark-free video downloads, feed ad blocking, playback speed controls, and region unlock.",
+      "iconUrl": "https://play-lh.googleusercontent.com/2o7iuqPe-0msP3DvNhzoOgNo4eZ6GkL_RtGVeKyBn5UBQAW5cw-GW5V3wDOHB1yTQuqWzrFLFOv2u4_5ea1uhg=s128-rw",
+      "recommendedVersion": "36.5.4",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/tiktok-pte-ltd/tik-tok-including-musical-ly/",
+      "apkPureUrl": "https://apkpure.com/tiktok-musically/com.zhiliaoapp.musically",
+      "stockAssetName": "com.zhiliaoapp.musically.apk",
+      "variants": [
+        {
+          "id": "universal",
+          "label": "Universal Merged",
+          "patcher": "universal",
+          "features": [
+            "No Feed Ads",
+            "No Watermark Downloads",
+            "Playback Speed",
+            "SIM Spoof / Region Unlock"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "36.5.4",
+          "patcherVersion": "v2.8.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.zhiliaoapp.musically.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        },
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Official ReVanced patches",
+            "Hide Ads",
+            "Downloads"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": false,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "36.5.4",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.zhiliaoapp.musically.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "twitch",
+      "packageName": "tv.twitch.android.app",
+      "name": "Twitch",
+      "category": "Video",
+      "description": "Block pre-roll and mid-roll stream ads, show deleted chat messages, and enable BTTV/FFZ emotes.",
+      "iconUrl": null,
+      "recommendedVersion": "21.9.1",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/",
+      "apkPureUrl": "https://apkpure.com/twitch-live-game-streaming/tv.twitch.android.app",
+      "stockAssetName": "tv.twitch.android.app.apk",
+      "variants": [
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Block Video/Audio Ads",
+            "Show Deleted Messages",
+            "Debug Menu"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "21.9.1",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload tv.twitch.android.app.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "spotify",
+      "packageName": "com.spotify.music",
+      "name": "Spotify",
+      "category": "Music",
+      "description": "Cleaner Spotify experience with theme tweaks, removed clutter, and unlocked playback options.",
+      "iconUrl": null,
+      "recommendedVersion": "9.0.14",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/spotify-ab/spotify-music-and-podcasts/",
+      "apkPureUrl": "https://apkpure.com/spotify-music-and-podcasts-streaming/com.spotify.music",
+      "stockAssetName": "com.spotify.music.apk",
+      "variants": [
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Custom Theme",
+            "Hide Create Button",
+            "Sanitize Share Links"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "9.0.14",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.spotify.music.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "reddit",
+      "packageName": "com.reddit.frontpage",
+      "name": "Reddit",
+      "category": "Social",
+      "description": "Ad-free Reddit feed with promoted posts removed, clean share links, screenshot popup disabled, and telemetry stripped.",
+      "iconUrl": null,
+      "recommendedVersion": "2025.12.1",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/redditinc/reddit/",
+      "apkPureUrl": "https://apkpure.com/reddit/com.reddit.frontpage",
+      "stockAssetName": "com.reddit.frontpage.apk",
+      "variants": [
+        {
+          "id": "universal",
+          "label": "Universal Merged",
+          "patcher": "universal",
+          "features": [
+            "Hide General & Comment Ads",
+            "Sanitize Sharing Links",
+            "Disable Screenshot Popup",
+            "Open Links Directly"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "MorpheApp/morphe-patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "2025.12.1",
+          "patcherVersion": "v2.8.0",
+          "bundles": [
+            "MorpheApp/morphe-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.reddit.frontpage.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        },
+        {
+          "id": "morphe",
+          "label": "Morphe Official",
+          "patcher": "morphe",
+          "features": [
+            "Official Morphe defaults",
+            "Hide Ads",
+            "Sanitize Links"
+          ],
+          "stages": [
+            {
+              "engine": "morphe",
+              "bundles": [
+                "MorpheApp/morphe-patches"
+              ],
+              "continueOnError": true,
+              "stripLibs": "arm64-v8a",
+              "force": false,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "2025.12.1",
+          "patcherVersion": "v2.8.0",
+          "bundles": [
+            "MorpheApp/morphe-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.reddit.frontpage.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        },
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Official ReVanced defaults",
+            "Hide Ads"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": false,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "2025.12.1",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.reddit.frontpage.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "twitter",
+      "packageName": "com.twitter.android",
+      "name": "X (Twitter)",
+      "category": "Social",
+      "description": "Hide promoted tweets, clean tracking links, unlock media downloads, and customize navigation tabs.",
+      "iconUrl": null,
+      "recommendedVersion": "10.86.0",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/x-corp/twitter/",
+      "apkPureUrl": "https://apkpure.com/x/com.twitter.android",
+      "stockAssetName": "com.twitter.android.apk",
+      "variants": [
+        {
+          "id": "universal",
+          "label": "Universal Merged",
+          "patcher": "universal",
+          "features": [
+            "Hide Promoted Ads",
+            "Download Media",
+            "Sanitize Share Links",
+            "Bring Back Old Tweaks"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "10.86.0",
+          "patcherVersion": "v2.8.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.twitter.android.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        },
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Official ReVanced patches",
+            "Hide Ads",
+            "Downloads"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": false,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "10.86.0",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.twitter.android.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "instagram",
+      "packageName": "com.instagram.android",
+      "name": "Instagram",
+      "category": "Social",
+      "description": "Hide feed and Reels ads, strip tracking parameters, and clean up distracting suggested posts.",
+      "iconUrl": null,
+      "recommendedVersion": "364.0.0",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/instagram/instagram-instagram/",
+      "apkPureUrl": "https://apkpure.com/instagram-android/com.instagram.android",
+      "stockAssetName": "com.instagram.android.apk",
+      "variants": [
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Hide Ads",
+            "Hide Suggested Content",
+            "Sanitize Share Links"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "364.0.0",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.instagram.android.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "google-photos",
+      "packageName": "com.google.android.apps.photos",
+      "name": "Google Photos",
+      "category": "Productivity",
+      "description": "Restore Pixel spoofing features, unlimited original-quality backup tweaks, and GmsCore compatibility.",
+      "iconUrl": null,
+      "recommendedVersion": "7.18.0",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/google-inc/photos/",
+      "apkPureUrl": "https://apkpure.com/google-photos/com.google.android.apps.photos",
+      "stockAssetName": "com.google.android.apps.photos.apk",
+      "variants": [
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Spoof Features",
+            "GmsCore Support",
+            "Enable DCIM Toggle"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "7.18.0",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.google.android.apps.photos.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    },
+    {
+      "id": "duolingo",
+      "packageName": "com.duolingo",
+      "name": "Duolingo",
+      "category": "Productivity",
+      "description": "Ad-free language lessons with fewer interruptions and optional streak/UI tweaks.",
+      "iconUrl": null,
+      "recommendedVersion": "6.14.0",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/duolingo/duolingo-duolingo/",
+      "apkPureUrl": "https://apkpure.com/duolingo-learn-languages-free/com.duolingo",
+      "stockAssetName": "com.duolingo.apk",
+      "variants": [
+        {
+          "id": "revanced",
+          "label": "ReVanced Official",
+          "patcher": "revanced",
+          "features": [
+            "Unlock Super Features",
+            "Hide Ads"
+          ],
+          "stages": [
+            {
+              "engine": "revanced",
+              "bundles": [
+                "ReVanced/revanced-patches"
+              ],
+              "force": true,
+              "excludePatches": [],
+              "options": {}
+            }
+          ],
+          "status": "awaiting-stock-apk",
+          "version": "6.14.0",
+          "patcherVersion": "v6.0.0",
+          "bundles": [
+            "ReVanced/revanced-patches"
+          ],
+          "fileName": null,
+          "fileSize": 0,
+          "sha256": null,
+          "downloadUrl": "https://github.com/asadandshila/sMedia/releases/tag/builds-latest",
+          "builtAt": null,
+          "note": "Upload com.duolingo.apk to your \"stock-apks\" GitHub Release, then run Build APKs."
+        }
+      ]
+    }
+  ],
+  "updates": [
+    {
+      "id": "seed-morphe-microg-8.0.1",
+      "type": "companion-release",
+      "appId": "morphe-microg",
+      "appName": "Morphe MicroG",
+      "variantLabel": "Official Release",
+      "patcher": "morphe",
+      "version": "8.0.1",
+      "summary": "Live GitHub Release ready for Morphe MicroG 8.0.1.",
+      "date": "2026-12-29T06:42:30.267Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-microg/releases/download/8.0.1/microg-8.0.1-icon-arm64-v8a.apk"
+    },
+    {
+      "id": "seed-revanced-gmscore-v0.3.13.2.250932",
+      "type": "companion-release",
+      "appId": "revanced-gmscore",
+      "appName": "ReVanced GmsCore",
+      "variantLabel": "Official Release",
+      "patcher": "revanced",
+      "version": "v0.3.13.2.250932",
+      "summary": "Live GitHub Release ready for ReVanced GmsCore v0.3.13.2.250932.",
+      "date": "2026-12-29T06:42:30.267Z",
+      "downloadUrl": "https://github.com/ReVanced/GmsCore/releases/download/v0.3.13.2.250932/app.revanced.android.gms-250932004-hw-signed.apk"
+    },
+    {
+      "id": "patcher-MorpheApp/morphe-desktop-v2.9.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Morphe Desktop CLI",
+      "variantLabel": "CLI",
+      "patcher": "morphe",
+      "version": "v2.9.0",
+      "summary": "Latest upstream release detected: Morphe Desktop CLI v2.9.0.",
+      "date": "2026-12-29T06:42:30.268Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0"
+    },
+    {
+      "id": "patcher-MorpheApp/morphe-patches-v2.8.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "Morphe Official Patches",
+      "variantLabel": "PATCHES",
+      "patcher": "morphe",
+      "version": "v2.8.0",
+      "summary": "Latest upstream release detected: Morphe Official Patches v2.8.0.",
+      "date": "2026-12-29T06:42:30.268Z",
+      "downloadUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0"
+    },
+    {
+      "id": "patcher-ReVanced/revanced-cli-v6.0.0",
+      "type": "patcher-release",
+      "appId": null,
+      "appName": "ReVanced CLI",
+      "variantLabel": "CLI",
+      "patcher": "revanced",
+      "version": "v6.0.0",
+      "summary": "Latest upstream release detected: ReVanced CLI v6.0.0.",
+      "date": "2026-12-29T06:42:30.268Z",
+      "downloadUrl": "https://github.com/ReVanced/revanced-cli/releases/tag/v6.0.0"
+    }
+  ]
+}

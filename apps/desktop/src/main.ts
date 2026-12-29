@@ -1,0 +1,661 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
+import { execFile } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
+
+const execFileAsync = promisify(execFile);
+
+let mainWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
+let downloadsWatcher: fs.FSWatcher | null = null;
+const seenDownloadPaths = new Set<string>();
+
+interface InspectedBundle {
+  fileName: string;
+  format: 'apk' | 'apkm' | 'apks' | 'xapk';
+  fileSize: number;
+  packageName: string;
+  appName: string;
+  versionName: string;
+  versionCode?: string;
+  splitCount: number;
+  abis: string[];
+  filePath: string;
+}
+
+function resolveDownloadsDir(): string {
+  if (app.isPackaged) {
+    const portableDir = path.join(
+      path.dirname(process.env.PORTABLE_EXECUTABLE_FILE || app.getPath('exe')),
+      'downloads'
+    );
+    try {
+      fs.mkdirSync(portableDir, { recursive: true });
+      const probe = path.join(portableDir, '.write-test');
+      fs.writeFileSync(probe, 'ok');
+      fs.unlinkSync(probe);
+      return portableDir;
+    } catch {
+      // fallback
+    }
+  }
+  const fallback = path.join(app.getPath('downloads'), 'sMedia');
+  fs.mkdirSync(fallback, { recursive: true });
+  return fallback;
+}
+
+function resolveResourcePaths(): { webIndex: string; iconPath: string } {
+  if (app.isPackaged) {
+    return {
+      webIndex: path.join(process.resourcesPath, 'web', 'index.html'),
+      iconPath: path.join(process.resourcesPath, 'icon.png'),
+    };
+  }
+  return {
+    webIndex: path.resolve(__dirname, '../../web/dist/index.html'),
+    iconPath: path.resolve(__dirname, '../build/icon.png'),
+  };
+}
+
+function findAdb(): string | null {
+  const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+  if (sdk) {
+    const candidate = path.join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return process.platform === 'win32' ? 'adb.exe' : 'adb';
+}
+
+function findAapt2(): string | null {
+  const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+  if (sdk) {
+    const btDir = path.join(sdk, 'build-tools');
+    if (fs.existsSync(btDir)) {
+      const versions = fs
+        .readdirSync(btDir)
+        .filter((d) => fs.statSync(path.join(btDir, d)).isDirectory())
+        .sort()
+        .reverse();
+      for (const v of versions) {
+        const exe = path.join(btDir, v, process.platform === 'win32' ? 'aapt2.exe' : 'aapt2');
+        if (fs.existsSync(exe)) return exe;
+      }
+    }
+  }
+  return null;
+}
+
+function findJava(): string | null {
+  if (process.env.JAVA_HOME) {
+    const candidate = path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return process.platform === 'win32' ? 'java.exe' : 'java';
+}
+
+function detectFormat(name: string): 'apk' | 'apkm' | 'apks' | 'xapk' {
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.apkm')) return 'apkm';
+  if (lower.endsWith('.apks')) return 'apks';
+  if (lower.endsWith('.xapk')) return 'xapk';
+  return 'apk';
+}
+
+interface ZipEntry {
+  name: string;
+  method: number;
+  compSize: number;
+  localOffset: number;
+}
+
+function readZipEntries(filePath: string): ZipEntry[] {
+  const stat = fs.statSync(filePath);
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const tailLen = Math.min(stat.size, 65536 + 22);
+    const tail = Buffer.alloc(tailLen);
+    fs.readSync(fd, tail, 0, tailLen, stat.size - tailLen);
+    let eocd = -1;
+    for (let i = tail.length - 22; i >= 0; i--) {
+      if (tail.readUInt32LE(i) === 0x06054b50) {
+        eocd = i;
+        break;
+      }
+    }
+    if (eocd === -1) return [];
+    const cdSize = tail.readUInt32LE(eocd + 12);
+    const cdOffset = tail.readUInt32LE(eocd + 16);
+    if (cdOffset + cdSize > stat.size) return [];
+    const cd = Buffer.alloc(cdSize);
+    fs.readSync(fd, cd, 0, cdSize, cdOffset);
+
+    const entries: ZipEntry[] = [];
+    let pos = 0;
+    while (pos + 46 <= cd.length && cd.readUInt32LE(pos) === 0x02014b50) {
+      const method = cd.readUInt16LE(pos + 10);
+      const compSize = cd.readUInt32LE(pos + 20);
+      const nameLen = cd.readUInt16LE(pos + 28);
+      const extraLen = cd.readUInt16LE(pos + 30);
+      const commentLen = cd.readUInt16LE(pos + 32);
+      const localOffset = cd.readUInt32LE(pos + 42);
+      const name = cd.subarray(pos + 46, pos + 46 + nameLen).toString('utf8');
+      entries.push({ name, method, compSize, localOffset });
+      pos += 46 + nameLen + extraLen + commentLen;
+    }
+    return entries;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function readZipEntryBuffer(filePath: string, entry: ZipEntry): Buffer {
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const lfh = Buffer.alloc(30);
+    fs.readSync(fd, lfh, 0, 30, entry.localOffset);
+    const nameLen = lfh.readUInt16LE(26);
+    const extraLen = lfh.readUInt16LE(28);
+    const dataOffset = entry.localOffset + 30 + nameLen + extraLen;
+    const raw = Buffer.alloc(entry.compSize);
+    fs.readSync(fd, raw, 0, entry.compSize, dataOffset);
+    if (entry.method === 0) return raw;
+    if (entry.method === 8) return zlib.inflateRawSync(raw);
+    throw new Error(`Unsupported ZIP compression method ${entry.method}`);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+async function inspectBundleFile(filePath: string): Promise<InspectedBundle> {
+  const resolved = path.resolve(filePath);
+  const stat = fs.statSync(resolved);
+  const fileName = path.basename(resolved);
+  const format = detectFormat(fileName);
+  const fallbackName = fileName.replace(/\.(apk|apkm|apks|xapk)$/i, '');
+  const verMatch = fallbackName.match(/(\d+\.\d+(?:\.\d+)*)/);
+  const pkgMatch = fallbackName.match(/([a-z][a-z0-9_]*(?:\.[a-z0-9_]+){2,})/i);
+
+  const out: InspectedBundle = {
+    fileName,
+    format,
+    fileSize: stat.size,
+    packageName: pkgMatch ? pkgMatch[1] : 'unknown.package',
+    appName: fallbackName,
+    versionName: verMatch ? verMatch[1] : 'unknown',
+    splitCount: format === 'apk' ? 1 : 0,
+    abis: [],
+    filePath: resolved,
+  };
+
+  if (format === 'apk') {
+    const aapt2 = findAapt2();
+    if (aapt2) {
+      try {
+        const { stdout } = await execFileAsync(aapt2, ['dump', 'badging', resolved], {
+          timeout: 15000,
+          maxBuffer: 4 * 1024 * 1024,
+        });
+        const pm = stdout.match(/package:\s*name='([^']+)'\s*versionCode='([^']*)'\s*versionName='([^']*)'/);
+        const lm = stdout.match(/application-label:'([^']*)'/);
+        const am = stdout.match(/native-code:\s*(.+)/);
+        if (pm) {
+          out.packageName = pm[1];
+          out.versionCode = pm[2];
+          out.versionName = pm[3];
+        }
+        if (lm) out.appName = lm[1];
+        if (am) out.abis = am[1].split(/\s+/).map((s) => s.replace(/^'|'$/g, '')).filter(Boolean);
+      } catch {
+        // fallback
+      }
+    }
+    return out;
+  }
+
+  // Split bundle (.apkm / .apks / .xapk)
+  try {
+    const entries = readZipEntries(resolved);
+    out.splitCount = entries.filter((e) => e.name.toLowerCase().endsWith('.apk')).length;
+    const metaEntry = entries.find((e) => e.name === 'info.json' || e.name === 'manifest.json');
+    if (metaEntry && metaEntry.compSize < 512 * 1024) {
+      const json = JSON.parse(readZipEntryBuffer(resolved, metaEntry).toString('utf8')) as Record<string, unknown>;
+      if (typeof json.pname === 'string') out.packageName = json.pname;
+      if (typeof json.package_name === 'string') out.packageName = json.package_name;
+      if (typeof json.app_name === 'string') out.appName = json.app_name;
+      if (typeof json.name === 'string') out.appName = json.name;
+      if (typeof json.release_version === 'string') out.versionName = json.release_version;
+      if (typeof json.version_name === 'string') out.versionName = json.version_name;
+      if (json.versioncode !== undefined) out.versionCode = String(json.versioncode);
+      if (json.version_code !== undefined) out.versionCode = String(json.version_code);
+      if (Array.isArray(json.arches)) out.abis = json.arches.map(String);
+    }
+  } catch {
+    // fallback
+  }
+  return out;
+}
+
+async function ensureApkEditorJar(toolsDir: string): Promise<{ jarPath: string; version: string }> {
+  fs.mkdirSync(toolsDir, { recursive: true });
+  const existing = fs
+    .readdirSync(toolsDir)
+    .filter((f) => /^APKEditor-.*\.jar$/i.test(f))
+    .sort()
+    .reverse();
+  if (existing.length > 0) {
+    return { jarPath: path.join(toolsDir, existing[0]), version: existing[0].replace(/^APKEditor-|\.jar$/gi, '') };
+  }
+
+  const latestRes = await fetch('https://github.com/REAndroid/APKEditor/releases/latest', {
+    redirect: 'follow',
+    headers: { 'User-Agent': 'sMedia-Desktop/2.1' },
+  });
+  const tagMatch = latestRes.url.match(/\/releases\/tag\/([^/?#]+)/);
+  if (!tagMatch) throw new Error('Could not resolve REAndroid/APKEditor release');
+  const tag = decodeURIComponent(tagMatch[1]);
+  const assetsHtml = await (
+    await fetch(`https://github.com/REAndroid/APKEditor/releases/expanded_assets/${encodeURIComponent(tag)}`, {
+      headers: { 'User-Agent': 'sMedia-Desktop/2.1' },
+    })
+  ).text();
+  const jarMatch = assetsHtml.match(/href="(\/REAndroid\/APKEditor\/releases\/download\/[^"]+\.jar)"/);
+  if (!jarMatch) throw new Error('APKEditor JAR asset not found');
+
+  const url = `https://github.com${jarMatch[1]}`;
+  const name = path.basename(jarMatch[1]);
+  const dest = path.join(toolsDir, name);
+  const dlRes = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'sMedia-Desktop/2.1' } });
+  if (!dlRes.ok || !dlRes.body) throw new Error(`APKEditor download failed (${dlRes.status})`);
+  const nodeStream = Readable.fromWeb(dlRes.body as unknown as import('node:stream/web').ReadableStream);
+  await pipeline(nodeStream, fs.createWriteStream(dest));
+  return { jarPath: dest, version: tag };
+}
+
+function createWindow(webIndex: string, iconPath: string): void {
+  mainWindow = new BrowserWindow({
+    width: 1340,
+    height: 860,
+    minWidth: 960,
+    minHeight: 640,
+    title: 'sMedia — APK Store & Universal Patch Pipeline',
+    backgroundColor: '#0D1110',
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  });
+
+  mainWindow.setMenuBarVisibility(false);
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  mainWindow.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
+    if (/^https?:\/\//i.test(targetUrl)) shell.openExternal(targetUrl);
+    return { action: 'deny' };
+  });
+  mainWindow.on('close', (event) => {
+    if (!isQuitting && tray) {
+      event.preventDefault();
+      mainWindow?.hide();
+    }
+  });
+  mainWindow.loadFile(webIndex);
+}
+
+function createTray(downloadsDir: string, iconPath: string): void {
+  if (!fs.existsSync(iconPath)) return;
+  const img = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
+  tray = new Tray(img);
+  tray.setToolTip('sMedia v2.1 — Standalone APK Store');
+  const menu = Menu.buildFromTemplate([
+    { label: 'Open sMedia', click: () => { mainWindow?.show(); mainWindow?.focus(); } },
+    { label: 'Open Downloads Folder', click: () => shell.openPath(downloadsDir) },
+    { type: 'separator' },
+    { label: 'Quit sMedia', click: () => { isQuitting = true; app.quit(); } },
+  ]);
+  tray.setContextMenu(menu);
+  tray.on('double-click', () => { mainWindow?.show(); mainWindow?.focus(); });
+}
+
+async function computeSha256(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(filePath);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('end', () => resolve(hash.digest('hex')));
+    stream.on('error', reject);
+  });
+}
+
+function startDownloadsWatcher(): { watching: boolean; dir: string } {
+  const userDownloads = app.getPath('downloads');
+  if (downloadsWatcher) return { watching: true, dir: userDownloads };
+
+  try {
+    downloadsWatcher = fs.watch(userDownloads, { persistent: false }, (_eventType, filename) => {
+      if (!filename || !/\.(apk|apkm|apks|xapk)$/i.test(filename)) return;
+      const fullPath = path.join(userDownloads, filename);
+      if (seenDownloadPaths.has(fullPath)) return;
+
+      // Debounce until file size stabilizes (ignores incomplete browser downloads)
+      let prevSize = -1;
+      const checkTimer = setInterval(async () => {
+        if (!fs.existsSync(fullPath)) {
+          clearInterval(checkTimer);
+          return;
+        }
+        try {
+          const st = fs.statSync(fullPath);
+          if (st.size > 0 && st.size === prevSize) {
+            clearInterval(checkTimer);
+            if (seenDownloadPaths.has(fullPath)) return;
+            seenDownloadPaths.add(fullPath);
+            const bundle = await inspectBundleFile(fullPath);
+            mainWindow?.webContents.send('downloads:detected', bundle);
+          } else {
+            prevSize = st.size;
+          }
+        } catch {
+          clearInterval(checkTimer);
+        }
+      }, 1200);
+    });
+    return { watching: true, dir: userDownloads };
+  } catch {
+    return { watching: false, dir: userDownloads };
+  }
+}
+
+const singleLock = app.requestSingleInstanceLock();
+if (!singleLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+
+  app.whenReady().then(() => {
+    const { webIndex, iconPath } = resolveResourcePaths();
+    const downloadsDir = resolveDownloadsDir();
+    const toolsDir = path.join(downloadsDir, 'tools');
+    const stockCacheDir = path.join(downloadsDir, 'stock-cache');
+    fs.mkdirSync(stockCacheDir, { recursive: true });
+
+    ipcMain.handle('app:info', () => ({
+      version: app.getVersion(),
+      platform: process.platform,
+      downloadsDir,
+    }));
+
+    ipcMain.handle('bundle:inspectPath', (_ev, filePath: string) => inspectBundleFile(filePath));
+
+    ipcMain.handle('bundle:readBytes', (_ev, filePath: string) => {
+      const buf = fs.readFileSync(filePath);
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+    });
+
+    ipcMain.handle('bundle:merge', async (_ev, filePath: string) => {
+      const java = findJava();
+      if (!java) throw new Error('Java 17/21+ is required to merge split bundles.');
+      const editor = await ensureApkEditorJar(toolsDir);
+      const base = path.basename(filePath).replace(/\.(apkm|apks|xapk)$/i, '');
+      const mergedPath = path.join(downloadsDir, `${base}-merged.apk`);
+      await execFileAsync(java, ['-jar', editor.jarPath, 'm', '-i', filePath, '-o', mergedPath], {
+        timeout: 180000,
+      });
+      if (!fs.existsSync(mergedPath)) throw new Error('APKEditor did not produce a merged APK.');
+      return { ok: true, mergedPath, version: editor.version };
+    });
+
+    ipcMain.handle('link:fetch', async (_ev, url: string) => {
+      try {
+        const res = await fetch(url, {
+          redirect: 'follow',
+          headers: { 'User-Agent': 'sMedia-Desktop/2.1' },
+        });
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (!res.ok || !res.body) {
+          return {
+            status: 'browser-required',
+            statusCode: res.status,
+            reason: `Site returned HTTP ${res.status} (anti-bot protection or interactive page).`,
+            url,
+          };
+        }
+        if (contentType.includes('text/html')) {
+          return {
+            status: 'browser-required',
+            statusCode: res.status,
+            reason: 'Link points to a web page rather than a direct APK/bundle binary.',
+            url,
+          };
+        }
+
+        const rawName = decodeURIComponent(new URL(res.url || url).pathname.split('/').pop() || 'bundle.apk');
+        const safeName = rawName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+        const finalName = /\.(apk|apkm|apks|xapk)$/i.test(safeName) ? safeName : `${safeName}.apk`;
+        const dest = path.join(stockCacheDir, finalName);
+        const part = `${dest}.part`;
+
+        const nodeStream = Readable.fromWeb(res.body as unknown as import('node:stream/web').ReadableStream);
+        await pipeline(nodeStream, fs.createWriteStream(part));
+
+        // Verify ZIP/APK magic bytes (PK\x03\x04)
+        const fd = fs.openSync(part, 'r');
+        const magic = Buffer.alloc(4);
+        fs.readSync(fd, magic, 0, 4, 0);
+        fs.closeSync(fd);
+        if (magic[0] !== 0x50 || magic[1] !== 0x4b || magic[2] !== 0x03 || magic[3] !== 0x04) {
+          fs.unlinkSync(part);
+          return {
+            status: 'browser-required',
+            statusCode: res.status,
+            reason: 'Downloaded content is not a valid APK/ZIP bundle.',
+            url,
+          };
+        }
+
+        if (fs.existsSync(dest)) fs.unlinkSync(dest);
+        fs.renameSync(part, dest);
+        const bundle = await inspectBundleFile(dest);
+        return { status: 'loaded', bundle };
+      } catch (err) {
+        return {
+          status: 'browser-required',
+          statusCode: 0,
+          reason: err instanceof Error ? err.message : 'Direct download failed.',
+          url,
+        };
+      }
+    });
+
+    ipcMain.handle('downloads:setWatch', (_ev, enabled: boolean) => {
+      if (enabled) return startDownloadsWatcher();
+      if (downloadsWatcher) {
+        downloadsWatcher.close();
+        downloadsWatcher = null;
+      }
+      return { watching: false, dir: app.getPath('downloads') };
+    });
+
+    ipcMain.handle(
+      'apk:download',
+      async (
+        ev,
+        payload: { id: string; url: string; fileName: string; expectedSha256?: string | null }
+      ) => {
+        const safeName = payload.fileName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+        const dest = path.join(downloadsDir, safeName);
+        const part = `${dest}.part`;
+
+        const res = await fetch(payload.url, {
+          redirect: 'follow',
+          headers: { 'User-Agent': 'sMedia-Desktop/2.1' },
+        });
+        if (!res.ok || !res.body) throw new Error(`Download failed (${res.status} ${res.statusText})`);
+        const totalHeader = res.headers.get('content-length');
+        const total = totalHeader ? parseInt(totalHeader, 10) : null;
+        let downloaded = 0;
+
+        const nodeStream = Readable.fromWeb(res.body as unknown as import('node:stream/web').ReadableStream);
+        nodeStream.on('data', (chunk: Buffer) => {
+          downloaded += chunk.length;
+          const percent = total && total > 0 ? Math.min(99, Math.round((downloaded / total) * 100)) : 0;
+          ev.sender.send('apk:download-progress', { id: payload.id, percent, downloaded, total });
+        });
+
+        await pipeline(nodeStream, fs.createWriteStream(part));
+        if (fs.existsSync(dest)) fs.unlinkSync(dest);
+        fs.renameSync(part, dest);
+        ev.sender.send('apk:download-progress', { id: payload.id, percent: 100, downloaded, total: downloaded });
+
+        const sha256 = await computeSha256(dest);
+        const shaVerified = payload.expectedSha256
+          ? sha256.toLowerCase() === payload.expectedSha256.toLowerCase()
+          : null;
+
+        return { ok: true, filePath: dest, sha256, shaVerified };
+      }
+    );
+
+    ipcMain.handle('adb:devices', async () => {
+      const adb = findAdb();
+      if (!adb) return { available: false, devices: [] };
+      try {
+        const { stdout } = await execFileAsync(adb, ['devices', '-l'], { timeout: 8000 });
+        const lines = stdout.split(/\r?\n/).slice(1);
+        const devices = [];
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line) continue;
+          const parts = line.split(/\s+/);
+          if (parts.length < 2) continue;
+          const modelMatch = line.match(/model:([^\s]+)/);
+          devices.push({
+            serial: parts[0],
+            state: parts[1],
+            model: modelMatch ? modelMatch[1].replace(/_/g, ' ') : parts[0],
+            abi: null,
+          });
+        }
+        return { available: true, devices };
+      } catch {
+        return { available: false, devices: [] };
+      }
+    });
+
+    ipcMain.handle('adb:install', async (_ev, payload: { serial: string; filePath: string }) => {
+      const adb = findAdb();
+      if (!adb) return { ok: false, output: 'ADB not found on this PC.' };
+      try {
+        const { stdout, stderr } = await execFileAsync(
+          adb,
+          ['-s', payload.serial, 'install', '-r', '-d', payload.filePath],
+          { timeout: 180000 }
+        );
+        const out = `${stdout}\n${stderr}`.trim();
+        return { ok: /Success/i.test(out), output: out };
+      } catch (err) {
+        return { ok: false, output: err instanceof Error ? err.message : String(err) };
+      }
+    });
+
+    ipcMain.handle('adb:installBundle', async (_ev, payload: { serial: string; filePath: string }) => {
+      const adb = findAdb();
+      if (!adb) return { ok: false, output: 'ADB not found on this PC.' };
+      const fmt = detectFormat(payload.filePath);
+      if (fmt === 'apk') {
+        try {
+          const { stdout, stderr } = await execFileAsync(
+            adb,
+            ['-s', payload.serial, 'install', '-r', '-d', payload.filePath],
+            { timeout: 180000 }
+          );
+          const out = `${stdout}\n${stderr}`.trim();
+          return { ok: /Success/i.test(out), output: out };
+        } catch (err) {
+          return { ok: false, output: err instanceof Error ? err.message : String(err) };
+        }
+      }
+
+      // Extract inner split APKs and run adb install-multiple
+      const tempDir = path.join(os.tmpdir(), `smedia-splits-${Date.now()}`);
+      fs.mkdirSync(tempDir, { recursive: true });
+      try {
+        const entries = readZipEntries(payload.filePath).filter((e) => e.name.toLowerCase().endsWith('.apk'));
+        if (entries.length === 0) {
+          return { ok: false, output: `No inner .apk split files found inside ${path.basename(payload.filePath)}` };
+        }
+        const splitPaths: string[] = [];
+        for (let i = 0; i < entries.length; i++) {
+          const buf = readZipEntryBuffer(payload.filePath, entries[i]);
+          const outPath = path.join(tempDir, `split-${i}-${path.basename(entries[i].name)}`);
+          fs.writeFileSync(outPath, buf);
+          splitPaths.push(outPath);
+        }
+        const { stdout, stderr } = await execFileAsync(
+          adb,
+          ['-s', payload.serial, 'install-multiple', '-r', '-d', ...splitPaths],
+          { timeout: 240000 }
+        );
+        const out = `${stdout}\n${stderr}`.trim();
+        return { ok: /Success/i.test(out), output: out };
+      } catch (err) {
+        return { ok: false, output: err instanceof Error ? err.message : String(err) };
+      } finally {
+        try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch { /* ignore */ }
+      }
+    });
+
+    ipcMain.handle('shell:openDownloads', () => shell.openPath(downloadsDir));
+
+    ipcMain.handle('dialog:saveJson', async (_ev, payload: { fileName: string; content: string }) => {
+      if (!mainWindow) return false;
+      const result = await dialog.showSaveDialog(mainWindow, {
+        title: 'Save Universal Merge Recipe',
+        defaultPath: payload.fileName,
+        filters: [{ name: 'JSON Files', extensions: ['json'] }],
+      });
+      if (result.canceled || !result.filePath) return false;
+      fs.writeFileSync(result.filePath, payload.content, 'utf8');
+      return true;
+    });
+
+    ipcMain.handle('shell:revealFile', (_ev, filePath: string) => {
+      if (filePath && fs.existsSync(filePath)) shell.showItemInFolder(filePath);
+    });
+
+    ipcMain.handle('shell:openExternal', (_ev, targetUrl: string) => {
+      if (/^https?:\/\//i.test(targetUrl)) shell.openExternal(targetUrl);
+    });
+
+    createWindow(webIndex, iconPath);
+    createTray(downloadsDir, iconPath);
+  });
+
+  app.on('before-quit', () => {
+    isQuitting = true;
+    if (downloadsWatcher) {
+      downloadsWatcher.close();
+      downloadsWatcher = null;
+    }
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin' && isQuitting) app.quit();
+  });
+}
