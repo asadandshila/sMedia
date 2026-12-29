@@ -429,8 +429,9 @@
       "sideBySide": true,
       "name": "TikTok",
       "category": "Video",
-      "description": "Watermark-free video downloads, feed ad blocking, playback speed controls, and region unlock via HushFeed + TikTok Morphe.",
-      "recommendedVersion": "latest",
+      "description": "Watermark-free video downloads, feed ad blocking, playback speed controls, and region unlock via HushFeed (Morphe, 170 patches).",
+      "iconUrl": "https://play-lh.googleusercontent.com/2o7iuqPe-0msP3DvNhzoOgNo4eZ6GkL_RtGVeKyBn5UBQAW5cw-GW5V3wDOHB1yTQuqWzrFLFOv2u4_5ea1uhg=s128-rw",
+      "recommendedVersion": "48.4.2",
       "stockSource": {
         "type": "stock-release-tag",
         "assetName": "com.zhiliaoapp.musically.apk",
@@ -440,15 +441,15 @@
       "apkPureUrl": "https://apkpure.com/tiktok-musically/com.zhiliaoapp.musically",
       "variants": [
         {
-          "id": "universal",
-          "label": "Universal Merged",
-          "patcher": "universal",
+          "id": "hushfeed",
+          "label": "HushFeed (Morphe)",
+          "patcher": "community",
           "enabled": true,
           "features": ["No Feed Ads", "No Watermark Downloads", "Playback Speed", "SIM Spoof / Region Unlock"],
           "stages": [
             {
               "engine": "morphe",
-              "bundles": ["SysAdminDoc/HushFeed", "icysymmetra/tiktok-patches-for-morphe"],
+              "bundles": ["SysAdminDoc/HushFeed"],
               "continueOnError": true,
               "stripLibs": "arm64-v8a",
               "force": true,

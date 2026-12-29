@@ -511,7 +511,15 @@ async function autoFetchViaApkeep(compat, workDir) {
     }
 
     const ext = getFileExt(picked);
-    const mergedInfo = await mergeSplitBundleIfNeeded(picked, path.join(workDir, 'apkeep-merge'));
+    const mergeWorkDir = path.join(workDir, 'apkeep-merge');
+    fs.rmSync(mergeWorkDir, { recursive: true, force: true });
+    let mergedInfo;
+    try {
+      mergedInfo = await mergeSplitBundleIfNeeded(picked, mergeWorkDir);
+    } catch (err) {
+      console.warn(`APKEditor merge failed for ${appSpec}: ${err instanceof Error ? err.message : err}. Trying next candidate...`);
+      continue;
+    }
 
     // Verify official developer signature when bundle declares known SHA-256 cert(s)
     const sigCheck = verifyApkSignature(mergedInfo.apkPath, compat.signatures);
