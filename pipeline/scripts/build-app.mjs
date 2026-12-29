@@ -239,7 +239,9 @@ function inspectBuiltApk(apkPath) {
   const apksigner = findApkSigner();
   if (apksigner) {
     try {
-      execFileSync(apksigner, ['verify', apkPath], {
+      // Android 7.0+ (API 24+) accepts APK Signature Scheme v2 without legacy v1 JAR MANIFEST.MF
+      const verifyMinSdk = String(Math.max(24, info.minSdk || 24));
+      execFileSync(apksigner, ['verify', '--min-sdk-version', verifyMinSdk, apkPath], {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
       });
@@ -459,6 +461,93 @@ async function ensureBundle(bundleRef, engine) {
   return { path: bundleRef, version: 'remote' };
 }
 
+async function fetchPureApkVariantUrls(pkg, ver) {
+  try {
+    const res = await fetch(
+      `https://api.pureapk.com/m/v3/cms/app_version?hl=en-US&package_name=${encodeURIComponent(pkg)}`,
+      {
+        headers: { 'x-cv': '3172501', 'x-sv': '29', 'x-abis': 'arm64-v8a', 'x-gp': '1' },
+        signal: AbortSignal.timeout(20000),
+      }
+    );
+    if (!res.ok) return [];
+    const str = Buffer.from(await res.arrayBuffer()).toString('latin1');
+    const urlRe = /(X?APKJ)..(https?:\/\/[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b[-a-zA-Z0-9()@:%_+.~#?&//=]*)/g;
+    const found = [];
+    const seen = new Set();
+
+    if (ver) {
+      const esc = ver.replace(/\./g, '\\.');
+      const blockRe = new RegExp(`[^0-9]${esc}:([\\s\\S]{0,6000}?)(?=(?:[^0-9]\\d+\\.\\d+)|$)`, 'g');
+      let bm;
+      while ((bm = blockRe.exec(str)) !== null) {
+        let um;
+        while ((um = urlRe.exec(bm[1])) !== null) {
+          if (seen.has(um[2])) continue;
+          seen.add(um[2]);
+          found.push({ ext: um[1] === 'XAPKJ' ? 'xapk' : 'apk', url: um[2] });
+        }
+      }
+    } else {
+      let um;
+      while ((um = urlRe.exec(str)) !== null && found.length < 6) {
+        if (seen.has(um[2])) continue;
+        seen.add(um[2]);
+        found.push({ ext: um[1] === 'XAPKJ' ? 'xapk' : 'apk', url: um[2] });
+      }
+    }
+    return found;
+  } catch {
+    return [];
+  }
+}
+
+async function validateAndStoreStock(picked, ext, ver, compat, workDir, providerLabel) {
+  if (!isZipFile(picked)) {
+    console.log(`Downloaded ${path.basename(picked)} failed ZIP validation, skipping.`);
+    return null;
+  }
+  const mergeWorkDir = path.join(workDir, 'apkeep-merge');
+  fs.rmSync(mergeWorkDir, { recursive: true, force: true });
+  let mergedInfo;
+  try {
+    mergedInfo = await mergeSplitBundleIfNeeded(picked, mergeWorkDir);
+  } catch (err) {
+    console.warn(`APKEditor merge failed for ${app.packageName}@${ver || 'latest'}: ${err instanceof Error ? err.message : err}.`);
+    return null;
+  }
+
+  const sigCheck = verifyApkSignature(mergedInfo.apkPath, compat.signatures);
+  if (sigCheck.checked && !sigCheck.ok) {
+    console.warn(
+      `SECURITY: Rejecting ${app.packageName}@${ver || 'latest'} — certificate SHA-256 ${sigCheck.fingerprint} does not match official publisher fingerprints!`
+    );
+    return null;
+  }
+  if (sigCheck.checked && sigCheck.ok) {
+    console.log(`Verified official publisher certificate SHA-256: ${sigCheck.fingerprint}`);
+  }
+
+  const abis = listApkAbis(mergedInfo.apkPath);
+  console.log(`Stock ABIs for ${app.packageName}@${ver || 'latest'} (${providerLabel}): ${abis.join(', ') || 'universal/none'}`);
+
+  const stableCopy = path.join(cacheDir, 'stock', `${app.packageName}-${ver || 'latest'}.apk`);
+  fs.mkdirSync(path.dirname(stableCopy), { recursive: true });
+  fs.copyFileSync(mergedInfo.apkPath, stableCopy);
+
+  return {
+    path: stableCopy,
+    version: ver || 'latest',
+    format: 'apk',
+    sourceFormat: ext,
+    abis,
+    mergedWithApkEditor: mergedInfo.mergedWithApkEditor,
+    apkEditorVersion: mergedInfo.apkEditorVersion,
+    stockProvider: `${providerLabel}${sigCheck.checked ? '-sig-verified' : ''}`,
+    usedForceFallback: ver === null,
+  };
+}
+
 async function autoFetchViaApkeep(compat, workDir) {
   const apkeep = await ensureApkeep();
   const dlDir = path.join(workDir, 'apkeep-dl');
@@ -473,7 +562,6 @@ async function autoFetchViaApkeep(compat, workDir) {
   for (const v of [...compat.experimentalVersions].sort(compareVersionsDesc).slice(0, 3)) {
     if (!candidates.includes(v)) candidates.push(v);
   }
-  // Final fallback: latest available (patched with --force when allowed)
   candidates.push(null);
 
   let fallbackCandidate = null;
@@ -491,7 +579,6 @@ async function autoFetchViaApkeep(compat, workDir) {
       );
     } catch (err) {
       console.log(`apkeep attempt failed for ${appSpec}: ${err instanceof Error ? err.message : err}`);
-      continue;
     }
 
     const files = fs
@@ -499,67 +586,36 @@ async function autoFetchViaApkeep(compat, workDir) {
       .filter((f) => SUPPORTED_EXTS.includes(getFileExt(f)))
       .map((f) => path.join(dlDir, f));
 
-    if (files.length === 0) {
-      console.log(`apkeep produced no APK/XAPK for ${appSpec}, trying next candidate...`);
-      continue;
+    if (files.length > 0) {
+      const picked = files[0];
+      const resultObj = await validateAndStoreStock(picked, getFileExt(picked), ver, compat, workDir, 'apkeep-apkpure');
+      if (resultObj) {
+        if (resultObj.abis.length === 0 || resultObj.abis.includes('arm64-v8a')) {
+          return resultObj;
+        }
+        console.warn(`Got ${resultObj.abis.join(', ')} for ${appSpec}; checking alternate ABI variants on PureAPK API...`);
+        if (!fallbackCandidate) fallbackCandidate = resultObj;
+      }
     }
 
-    const picked = files[0];
-    if (!isZipFile(picked)) {
-      console.log(`Downloaded ${path.basename(picked)} failed ZIP validation, skipping.`);
-      continue;
+    // Check alternate XAPK/APK variants for this same version (e.g., arm64-v8a sits after armeabi-v7a)
+    const altUrls = await fetchPureApkVariantUrls(app.packageName, ver);
+    for (let idx = 0; idx < Math.min(altUrls.length, 5); idx++) {
+      const alt = altUrls[idx];
+      const altDest = path.join(dlDir, `alt-${idx}.${alt.ext}`);
+      try {
+        console.log(`Trying PureAPK variant #${idx + 1} (.${alt.ext}) for ${appSpec}...`);
+        await downloadFile(alt.url, altDest, 1);
+        const resultObj = await validateAndStoreStock(altDest, alt.ext, ver, compat, workDir, 'pureapk-arm64');
+        if (!resultObj) continue;
+        if (resultObj.abis.length === 0 || resultObj.abis.includes('arm64-v8a')) {
+          return resultObj;
+        }
+        if (!fallbackCandidate) fallbackCandidate = resultObj;
+      } catch (err) {
+        console.log(`Variant #${idx + 1} skipped: ${err instanceof Error ? err.message : err}`);
+      }
     }
-
-    const ext = getFileExt(picked);
-    const mergeWorkDir = path.join(workDir, 'apkeep-merge');
-    fs.rmSync(mergeWorkDir, { recursive: true, force: true });
-    let mergedInfo;
-    try {
-      mergedInfo = await mergeSplitBundleIfNeeded(picked, mergeWorkDir);
-    } catch (err) {
-      console.warn(`APKEditor merge failed for ${appSpec}: ${err instanceof Error ? err.message : err}. Trying next candidate...`);
-      continue;
-    }
-
-    // Verify official developer signature when bundle declares known SHA-256 cert(s)
-    const sigCheck = verifyApkSignature(mergedInfo.apkPath, compat.signatures);
-    if (sigCheck.checked && !sigCheck.ok) {
-      console.warn(
-        `SECURITY: Rejecting ${appSpec} — certificate SHA-256 ${sigCheck.fingerprint} does not match official publisher fingerprints!`
-      );
-      continue;
-    }
-    if (sigCheck.checked && sigCheck.ok) {
-      console.log(`Verified official publisher certificate SHA-256: ${sigCheck.fingerprint}`);
-    }
-
-    const abis = listApkAbis(mergedInfo.apkPath);
-    console.log(`Stock ABIs for ${appSpec}: ${abis.join(', ') || 'universal/none'}`);
-
-    const stableCopy = path.join(cacheDir, 'stock', `${app.packageName}-${ver || 'latest'}.apk`);
-    fs.mkdirSync(path.dirname(stableCopy), { recursive: true });
-    fs.copyFileSync(mergedInfo.apkPath, stableCopy);
-
-    const resultObj = {
-      path: stableCopy,
-      version: ver || 'latest',
-      format: 'apk',
-      sourceFormat: ext,
-      abis,
-      mergedWithApkEditor: mergedInfo.mergedWithApkEditor,
-      apkEditorVersion: mergedInfo.apkEditorVersion,
-      stockProvider: `apkeep-apkpure${sigCheck.checked ? '-sig-verified' : ''}`,
-      usedForceFallback: ver === null,
-    };
-
-    // Prefer arm64-v8a for modern 64-bit Android phones (Pixel 7+/S24+); keep 32-bit as fallback only
-    if (abis.length > 0 && !abis.includes('arm64-v8a')) {
-      console.warn(`Skipping ${appSpec} for now (missing arm64-v8a; got ${abis.join(', ')}). Trying next candidate...`);
-      if (!fallbackCandidate) fallbackCandidate = resultObj;
-      continue;
-    }
-
-    return resultObj;
   }
 
   return fallbackCandidate;
