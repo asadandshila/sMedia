@@ -119,6 +119,12 @@
   border: 1px solid var(--border-subtle);
 }
 
+.smedia-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 270px;
+  contain: layout style paint;
+}
+
 .smedia-raised {
   background: var(--bg-raised);
   border: 1px solid var(--border-subtle);

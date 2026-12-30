@@ -264,6 +264,47 @@ export interface CustomBuildResult {
   error?: string;
 }
 
+export interface HardwareInfo {
+  cpuModel: string;
+  cpuCores: number;
+  totalMemBytes: number;
+  freeMemBytes: number;
+  gpuStatus: Record<string, string>;
+  recommendedParallelDownloads: number;
+}
+
+export interface CacheBucketStat {
+  bytes: number;
+  files: number;
+}
+
+export interface CacheStats {
+  stock: CacheBucketStat;
+  bundles: CacheBucketStat;
+  enginesTools: CacheBucketStat;
+  work: CacheBucketStat;
+  customBuilds: CacheBucketStat;
+  cacheRoot: string;
+}
+
+export interface LocalCustomBuild {
+  fileName: string;
+  filePath: string;
+  fileSize: number;
+  modifiedAt: string;
+  appName: string;
+  appLabel: string;
+  packageName: string;
+  originalPackageName: string;
+  sideBySide: boolean;
+  version: string;
+  abis: string[];
+  signatureVerified: boolean;
+  v2Signed: boolean;
+  v3Signed: boolean;
+  signerSha256: string | null;
+}
+
 declare global {
   interface Window {
     smediaDesktop?: {
@@ -347,6 +388,11 @@ declare global {
       pickImageFile: () => Promise<{ filePath: string; dataUrl: string } | null>;
       buildCustomApk: (payload: CustomBuildPayload) => Promise<CustomBuildResult>;
       onBuildLog: (cb: (line: string) => void) => () => void;
+      getHardwareInfo: () => Promise<HardwareInfo>;
+      getCacheStats: () => Promise<CacheStats>;
+      clearCache: (scope: 'work' | 'stock' | 'all-cache') => Promise<CacheStats>;
+      listLocalBuilds: () => Promise<LocalCustomBuild[]>;
+      deleteLocalBuild: (filePath: string) => Promise<{ ok: boolean; error?: string }>;
       saveJson: (fileName: string, content: string) => Promise<boolean>;
       revealFile: (filePath: string) => Promise<void>;
       openExternal: (url: string) => Promise<void>;

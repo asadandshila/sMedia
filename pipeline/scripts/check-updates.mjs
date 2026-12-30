@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { appendGithubOutput, cleanRepoSlug, resolveLatestRelease } from './github-utils.mjs';
+import { appendGithubOutput, cleanRepoSlug, mapWithConcurrency, resolveLatestRelease, writeFileAtomic } from './github-utils.mjs';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -42,9 +42,13 @@ for (const app of matrix.apps || []) {
 const nextRepos = { ...(prevState.repos || {}) };
 const changed = [];
 
-console.log(`Checking ${repoMap.size} patcher & companion repositories...`);
-for (const item of repoMap.values()) {
+const repoItems = Array.from(repoMap.values());
+console.log(`Checking ${repoItems.length} patcher & companion repositories in parallel (6 workers)...`);
+const checkedResults = await mapWithConcurrency(repoItems, 6, async (item) => {
   const rel = await resolveLatestRelease(item.repo);
+  return { item, rel };
+});
+for (const { item, rel } of checkedResults) {
   if (!rel) {
     console.log(`  [skip] ${item.label} (${item.repo}) — unreachable or no release`);
     continue;
@@ -79,8 +83,7 @@ if (!dryRun) {
     repos: nextRepos,
     lastChanges: changed,
   };
-  fs.mkdirSync(path.dirname(statePath), { recursive: true });
-  fs.writeFileSync(statePath, JSON.stringify(nextState, null, 2) + '\n', 'utf8');
+  writeFileAtomic(statePath, JSON.stringify(nextState, null, 2) + '\n');
 }
 
 appendGithubOutput('has_updates', hasUpdates ? 'true' : 'false');

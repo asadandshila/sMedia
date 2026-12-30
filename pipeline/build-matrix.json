@@ -65,6 +65,8 @@
       "description": "Google Services companion required for signing into patched YouTube and YouTube Music built with Morphe.",
       "iconUrl": "https://raw.githubusercontent.com/MorpheApp/.github/main/profile/assets/morphe-logo/morphe_logo_dark.svg",
       "recommendedVersion": "latest",
+      "apkMirrorUrl": "https://github.com/MorpheApp/morphe-microg/releases",
+      "apkPureUrl": "https://github.com/MorpheApp/morphe-microg/releases",
       "stockSource": {
         "type": "github-release",
         "repo": "MorpheApp/morphe-microg",
@@ -88,6 +90,8 @@
       "category": "Companions",
       "description": "Google Services companion required for signing into GmsCore-supported patched apps.",
       "recommendedVersion": "latest",
+      "apkMirrorUrl": "https://github.com/ReVanced/GmsCore/releases",
+      "apkPureUrl": "https://github.com/ReVanced/GmsCore/releases",
       "stockSource": {
         "type": "github-release",
         "repo": "ReVanced/GmsCore",
@@ -281,7 +285,7 @@
         "autoFetch": true
       },
       "apkMirrorUrl": "https://www.apkmirror.com/apk/instagram/instagram-instagram/",
-      "apkPureUrl": "https://apkpure.com/instagram-android/com.instagram.android",
+      "apkPureUrl": "https://apkpure.com/instagram/com.instagram.android",
       "variants": [
         {
           "id": "hushgram",
@@ -358,8 +362,8 @@
         "assetName": "com.facebook.orca.apk",
         "autoFetch": true
       },
-      "apkMirrorUrl": "https://www.apkmirror.com/apk/meta-platforms-inc/messenger/",
-      "apkPureUrl": "https://apkpure.com/facebook-messenger/com.facebook.orca",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/meta-platforms-inc/facebook-messenger/",
+      "apkPureUrl": "https://apkpure.com/messenger/com.facebook.orca",
       "variants": [
         {
           "id": "hushmessenger",
@@ -398,7 +402,7 @@
         "assetName": "com.instagram.barcelona.apk",
         "autoFetch": true
       },
-      "apkMirrorUrl": "https://www.apkmirror.com/apk/instagram/threads-an-instagram-app/",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/instagram/threads/",
       "apkPureUrl": "https://apkpure.com/threads-an-instagram-app/com.instagram.barcelona",
       "variants": [
         {
@@ -438,7 +442,7 @@
         "autoFetch": true
       },
       "apkMirrorUrl": "https://www.apkmirror.com/apk/tiktok-pte-ltd/tik-tok-including-musical-ly/",
-      "apkPureUrl": "https://apkpure.com/tiktok-musically/com.zhiliaoapp.musically",
+      "apkPureUrl": "https://apkpure.com/tiktok-short-videos-live/com.zhiliaoapp.musically",
       "variants": [
         {
           "id": "hushfeed",
@@ -475,8 +479,8 @@
         "assetName": "com.spotify.music.apk",
         "autoFetch": true
       },
-      "apkMirrorUrl": "https://www.apkmirror.com/apk/spotify-ab/spotify-music-and-podcasts/",
-      "apkPureUrl": "https://apkpure.com/spotify-music-and-podcasts-streaming/com.spotify.music",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/spotify-ab/spotify/",
+      "apkPureUrl": "https://apkpure.com/spotify-music-and-podcasts/com.spotify.music",
       "variants": [
         {
           "id": "spicetify",
@@ -514,7 +518,7 @@
         "autoFetch": true
       },
       "apkMirrorUrl": "https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/",
-      "apkPureUrl": "https://apkpure.com/twitch-live-game-streaming/tv.twitch.android.app",
+      "apkPureUrl": "https://apkpure.com/twitch-live-streaming/tv.twitch.android.app",
       "variants": [
         {
           "id": "hoomans",
@@ -590,7 +594,7 @@
         "autoFetch": true
       },
       "apkMirrorUrl": "https://www.apkmirror.com/apk/duolingo/duolingo-duolingo/",
-      "apkPureUrl": "https://apkpure.com/duolingo-learn-languages-free/com.duolingo",
+      "apkPureUrl": "https://apkpure.com/duolingo-learn-languages/com.duolingo",
       "variants": [
         {
           "id": "haigh-max",
@@ -685,8 +689,8 @@
         "assetName": "com.discord.apk",
         "autoFetch": true
       },
-      "apkMirrorUrl": "https://www.apkmirror.com/apk/discord-inc/discord-chat-for-gamers/",
-      "apkPureUrl": "https://apkpure.com/discord-talk-chat-hang-out/com.discord",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/discord-inc/discord/",
+      "apkPureUrl": "https://apkpure.com/discord/com.discord",
       "variants": [
         {
           "id": "venus",
@@ -724,7 +728,7 @@
         "autoFetch": true
       },
       "apkMirrorUrl": "https://www.apkmirror.com/apk/soundcloud/soundcloud-soundcloud/",
-      "apkPureUrl": "https://apkpure.com/soundcloud-play-music-songs/com.soundcloud.android",
+      "apkPureUrl": "https://apkpure.com/soundcloud-discover-music/com.soundcloud.android",
       "variants": [
         {
           "id": "kondratjev",
@@ -799,8 +803,8 @@
         "assetName": "com.chess.apk",
         "autoFetch": true
       },
-      "apkMirrorUrl": "https://www.apkmirror.com/apk/chess-com/chess-play-learn/",
-      "apkPureUrl": "https://apkpure.com/chess-play-and-learn/com.chess",
+      "apkMirrorUrl": "https://www.apkmirror.com/apk/chess-com/chess/",
+      "apkPureUrl": "https://apkpure.com/chess/com.chess",
       "variants": [
         {
           "id": "prathxm",

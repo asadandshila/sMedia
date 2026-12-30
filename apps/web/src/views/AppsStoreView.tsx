@@ -6,12 +6,15 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FolderOpen,
   Layers,
   Loader2,
+  RefreshCw,
   Search,
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react';
 import { LinkAutoLoaderBar } from '../components/LinkAutoLoaderBar';
@@ -23,10 +26,12 @@ import {
   openExternalUrl,
 } from '../services/feed';
 import { toSMediaPackageName } from '../services/packageName';
+import { buildApkMirrorUrl, buildApkPureUrl } from '../services/storeLinks';
 import type {
   AdbDevice,
   AppsCatalog,
   FullCatalogApp,
+  LocalCustomBuild,
   ManifestApp,
   ManifestVariant,
   MergerPrefill,
@@ -104,14 +109,6 @@ function slugifyId(name: string, pkg: string): string {
   return base.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom-app';
 }
 
-function apkMirrorUrlFor(pkg: string): string {
-  return `https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=${encodeURIComponent(pkg)}`;
-}
-
-function apkPureUrlFor(pkg: string): string {
-  return `https://apkpure.com/search?q=${encodeURIComponent(pkg)}`;
-}
-
 export function AppsStoreView({
   manifest,
   catalog,
@@ -135,6 +132,21 @@ export function AppsStoreView({
   const [downloadedPaths, setDownloadedPaths] = useState<Record<string, string>>({});
   const [installingKey, setInstallingKey] = useState<string | null>(null);
   const [detailApp, setDetailApp] = useState<FullCatalogApp | null>(null);
+  const [localBuilds, setLocalBuilds] = useState<LocalCustomBuild[]>([]);
+  const [batchDownloading, setBatchDownloading] = useState(false);
+  const [batchInstalling, setBatchInstalling] = useState(false);
+
+  const refreshLocalBuilds = () => {
+    if (!window.smediaDesktop?.listLocalBuilds) return;
+    window.smediaDesktop
+      .listLocalBuilds()
+      .then((list) => setLocalBuilds(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    refreshLocalBuilds();
+  }, []);
 
   useEffect(() => {
     if (!window.smediaDesktop?.onDownloadProgress) return;
@@ -347,6 +359,85 @@ export function AppsStoreView({
     }
   };
 
+  const handleBatchDownloadAll = async () => {
+    if (!window.smediaDesktop?.downloadApk || readyEntries.length === 0) return;
+    setBatchDownloading(true);
+    let okCount = 0;
+    let failCount = 0;
+    const queue = readyEntries.filter(({ app, variant }) => !downloadedPaths[`${app.id}:${variant.id}`]);
+    let nextIdx = 0;
+    const workers = Array.from({ length: Math.min(3, Math.max(1, queue.length)) }, async () => {
+      while (nextIdx < queue.length) {
+        const { app, variant } = queue[nextIdx++];
+        const key = `${app.id}:${variant.id}`;
+        if (!variant.downloadUrl) continue;
+        setDownloadProgress((prev) => ({ ...prev, [key]: 1 }));
+        try {
+          const res = await window.smediaDesktop!.downloadApk({
+            id: key,
+            url: variant.downloadUrl,
+            fileName: variant.fileName || `sMedia-${app.id}-${variant.id}.apk`,
+            expectedSha256: variant.sha256,
+          });
+          setDownloadedPaths((prev) => ({ ...prev, [key]: res.filePath }));
+          if (res.shaVerified === false) failCount += 1;
+          else okCount += 1;
+        } catch {
+          failCount += 1;
+        } finally {
+          setDownloadProgress((prev) => {
+            const next = { ...prev };
+            delete next[key];
+            return next;
+          });
+        }
+      }
+    });
+    await Promise.all(workers);
+    setBatchDownloading(false);
+    onNotify(
+      `Parallel download complete: ${okCount} succeeded${failCount ? `, ${failCount} failed` : ''}.`,
+      failCount > 0 ? 'error' : 'ok'
+    );
+  };
+
+  const handleBatchInstallAdb = async () => {
+    const device = adbDevices.find((d) => d.state === 'device');
+    const paths = Object.values(downloadedPaths);
+    if (!device || !window.smediaDesktop?.adbInstall || paths.length === 0) {
+      onNotify('Download APKs and connect an ADB device first.', 'error');
+      return;
+    }
+    setBatchInstalling(true);
+    let okCount = 0;
+    let failCount = 0;
+    for (const fp of paths) {
+      try {
+        const res = await window.smediaDesktop.adbInstall({ serial: device.serial, filePath: fp });
+        if (res.ok) okCount += 1;
+        else failCount += 1;
+      } catch {
+        failCount += 1;
+      }
+    }
+    setBatchInstalling(false);
+    onNotify(
+      `ADB batch install to ${device.model}: ${okCount} installed${failCount ? `, ${failCount} failed` : ''}.`,
+      failCount > 0 ? 'error' : 'ok'
+    );
+  };
+
+  const handleDeleteLocalBuild = async (item: LocalCustomBuild) => {
+    if (!window.smediaDesktop?.deleteLocalBuild) return;
+    const res = await window.smediaDesktop.deleteLocalBuild(item.filePath);
+    if (res.ok) {
+      onNotify(`Deleted ${item.fileName}`);
+      refreshLocalBuilds();
+    } else {
+      onNotify(res.error || 'Could not delete file', 'error');
+    }
+  };
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-5">
       {/* Drag-and-Drop & Link Auto-Loader Bar */}
@@ -386,6 +477,26 @@ export function AppsStoreView({
               >
                 {manifest.signing.scheme.toUpperCase()} Signed · {manifest.signing.signerSha256.slice(0, 8)}
               </span>
+            )}
+            {window.smediaDesktop?.isDesktop && readyEntries.length > 0 && (
+              <button
+                onClick={() => void handleBatchDownloadAll()}
+                disabled={batchDownloading}
+                className="smedia-btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {batchDownloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                {batchDownloading ? 'Downloading (3x)...' : 'Download All Ready'}
+              </button>
+            )}
+            {window.smediaDesktop?.isDesktop && Object.keys(downloadedPaths).length > 0 && adbDevices.length > 0 && (
+              <button
+                onClick={() => void handleBatchInstallAdb()}
+                disabled={batchInstalling}
+                className="smedia-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {batchInstalling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Smartphone className="w-3.5 h-3.5" />}
+                Install Downloaded ({Object.keys(downloadedPaths).length})
+              </button>
             )}
             <button onClick={onOpenSettings} className="smedia-btn-secondary px-3 py-1.5 text-xs cursor-pointer">
               Connect GitHub repo
@@ -460,6 +571,81 @@ export function AppsStoreView({
           </div>
         )}
       </section>
+
+      {/* Desktop Local Custom Builds Library */}
+      {window.smediaDesktop?.isDesktop && localBuilds.length > 0 && (
+        <section className="smedia-surface rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              My Local Custom Builds ({localBuilds.length})
+            </div>
+            <button
+              onClick={refreshLocalBuilds}
+              className="smedia-btn-secondary px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" /> Refresh
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+            {localBuilds.map((lb) => (
+              <div
+                key={lb.filePath}
+                className="smedia-raised rounded-xl p-3 border space-y-2"
+                style={{ borderColor: lb.sideBySide ? 'var(--accent-emerald)' : 'var(--border-subtle)' }}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                      {lb.appLabel || lb.appName}
+                    </span>
+                    {lb.sideBySide && (
+                      <span
+                        className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+                        style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald-bright)' }}
+                      >
+                        Side-by-side
+                      </span>
+                    )}
+                    {lb.signatureVerified && (
+                      <span
+                        className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+                        style={{ background: 'var(--bg-surface)', color: 'var(--accent-emerald-bright)' }}
+                      >
+                        {lb.v2Signed && lb.v3Signed ? 'v2/v3' : lb.v3Signed ? 'v3' : 'v2'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[10.5px] font-mono truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    {lb.packageName || lb.fileName} · v{lb.version} · {formatBytes(lb.fileSize)}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    onClick={() => handleInstallAdb(`local:${lb.fileName}`, lb.filePath)}
+                    disabled={installingKey === `local:${lb.fileName}` || adbDevices.length === 0}
+                    className="smedia-btn-primary px-2 py-1 text-[10.5px] flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    <Smartphone className="w-3 h-3" /> ADB Install
+                  </button>
+                  <button
+                    onClick={() => window.smediaDesktop?.revealFile(lb.filePath)}
+                    className="smedia-btn-secondary px-2 py-1 text-[10.5px] flex items-center gap-1 cursor-pointer"
+                  >
+                    <FolderOpen className="w-3 h-3" /> Reveal
+                  </button>
+                  <button
+                    onClick={() => void handleDeleteLocalBuild(lb)}
+                    className="smedia-btn-secondary p-1 ml-auto cursor-pointer"
+                    title="Delete local APK"
+                  >
+                    <Trash2 className="w-3 h-3" style={{ color: 'var(--accent-danger)' }} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Search & Sort Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -816,7 +1002,7 @@ export function AppsStoreView({
             return (
               <div
                 key={item.key}
-                className="smedia-surface rounded-2xl p-5 flex flex-col justify-between gap-3.5 transition-colors"
+                className="smedia-surface smedia-card rounded-2xl p-5 flex flex-col justify-between gap-3.5 transition-colors"
               >
                 <div className="space-y-3">
                   <div className="flex items-start gap-3">
@@ -895,13 +1081,13 @@ export function AppsStoreView({
                 {/* Actions */}
                 <div className="flex items-center gap-2 flex-wrap pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
                   <button
-                    onClick={() => openExternalUrl(apkMirrorUrlFor(c.p))}
+                    onClick={() => openExternalUrl(buildApkMirrorUrl(c.p))}
                     className="smedia-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
                   >
                     <ExternalLink className="w-3 h-3" /> APKMirror
                   </button>
                   <button
-                    onClick={() => openExternalUrl(apkPureUrlFor(c.p))}
+                    onClick={() => openExternalUrl(buildApkPureUrl(c.p))}
                     className="smedia-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
                   >
                     <ExternalLink className="w-3 h-3" /> APKPure
@@ -1091,13 +1277,13 @@ export function AppsStoreView({
               </button>
               <div className="grid grid-cols-2 gap-2">
                 <button
-                  onClick={() => openExternalUrl(apkMirrorUrlFor(detailApp.p))}
+                  onClick={() => openExternalUrl(buildApkMirrorUrl(detailApp.p))}
                   className="smedia-btn-secondary py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> APKMirror
                 </button>
                 <button
-                  onClick={() => openExternalUrl(apkPureUrlFor(detailApp.p))}
+                  onClick={() => openExternalUrl(buildApkPureUrl(detailApp.p))}
                   className="smedia-btn-secondary py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> APKPure

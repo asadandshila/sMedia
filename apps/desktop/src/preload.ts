@@ -97,6 +97,12 @@ contextBridge.exposeInMainWorld('smediaDesktop', {
     ipcRenderer.on('build:log', listener);
     return () => ipcRenderer.removeListener('build:log', listener);
   },
+  getHardwareInfo: () => ipcRenderer.invoke('system:hardwareInfo'),
+  getCacheStats: () => ipcRenderer.invoke('cache:stats'),
+  clearCache: (scope: 'work' | 'stock' | 'all-cache') => ipcRenderer.invoke('cache:clear', scope),
+  listLocalBuilds: () => ipcRenderer.invoke('builds:listLocal'),
+  deleteLocalBuild: (filePath: string) =>
+    ipcRenderer.invoke('builds:deleteLocal', filePath) as Promise<{ ok: boolean; error?: string }>,
   saveJson: (fileName: string, content: string) =>
     ipcRenderer.invoke('dialog:saveJson', { fileName, content }) as Promise<boolean>,
   revealFile: (filePath: string) =>

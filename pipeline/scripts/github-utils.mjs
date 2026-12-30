@@ -242,3 +242,29 @@ export function appendGithubOutput(key, value) {
   const serialized = String(value).replace(/\r?\n/g, ' ');
   fs.appendFileSync(outPath, `${key}=${serialized}\n`, 'utf8');
 }
+
+export function writeFileAtomic(filePath, content) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, content, 'utf8');
+  fs.renameSync(tmpPath, filePath);
+}
+
+/**
+ * Bounded concurrent async mapper preserving input order.
+ */
+export async function mapWithConcurrency(items, limit, workerFn) {
+  const list = Array.from(items || []);
+  const results = new Array(list.length);
+  if (list.length === 0) return results;
+  let nextIdx = 0;
+  const workerCount = Math.max(1, Math.min(limit || 4, list.length));
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (nextIdx < list.length) {
+      const idx = nextIdx++;
+      results[idx] = await workerFn(list[idx], idx);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}

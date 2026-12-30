@@ -27,6 +27,7 @@ import {
   triggerCustomBuildWorkflow,
 } from '../services/feed';
 import { toSMediaPackageName } from '../services/packageName';
+import { buildApkMirrorUrl, buildApkPureUrl } from '../services/storeLinks';
 import {
   fetchLivePatchesForApp,
   filterActiveBundles,
@@ -122,6 +123,35 @@ export function UniversalMergerView({
   const [buildResult, setBuildResult] = useState<CustomBuildResult | null>(null);
   const [installingAdb, setInstallingAdb] = useState(false);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+  const importFileRef = useRef<HTMLInputElement | null>(null);
+
+  interface SavedPreset {
+    id: string;
+    label: string;
+    appName: string;
+    packageName: string;
+    category: string;
+    customAppName: string;
+    recommendedVersion: string;
+    stripLibs: string;
+    sideBySide: boolean;
+    patchedPackageName: string;
+    force: boolean;
+    exclusive: boolean;
+    bundles: string[];
+    includePatches: string[];
+    excludePatches: string[];
+    options: Record<string, string>;
+  }
+  const PRESETS_KEY = 'smedia-saved-presets-v1';
+  const [savedPresets, setSavedPresets] = useState<SavedPreset[]>(() => {
+    try {
+      const raw = localStorage.getItem(PRESETS_KEY);
+      return raw ? (JSON.parse(raw) as SavedPreset[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const cleanRepo =
     config.repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '') ||
@@ -265,8 +295,8 @@ export function UniversalMergerView({
         assetName: `${packageName.trim()}.apk`,
         autoFetch: true,
       },
-      apkMirrorUrl: `https://www.apkmirror.com/?s=${encodeURIComponent(packageName.trim())}`,
-      apkPureUrl: `https://apkpure.com/search?q=${encodeURIComponent(packageName.trim())}`,
+      apkMirrorUrl: buildApkMirrorUrl(packageName.trim()),
+      apkPureUrl: buildApkPureUrl(packageName.trim()),
       variants: [
         {
           id: 'custom',
@@ -496,10 +526,168 @@ export function UniversalMergerView({
     }
   };
 
+  const persistPresets = (next: SavedPreset[]) => {
+    setSavedPresets(next);
+    try {
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore quota errors
+    }
+  };
+
+  const handleSavePreset = () => {
+    const label = `${customAppName.trim() || appName.trim()} (${recommendedVersion.trim() || 'latest'})`;
+    const next: SavedPreset = {
+      id: `${slugifyId(appName)}-${Date.now()}`,
+      label,
+      appName: appName.trim(),
+      packageName: packageName.trim(),
+      category,
+      customAppName: customAppName.trim(),
+      recommendedVersion: recommendedVersion.trim() || 'latest',
+      stripLibs,
+      sideBySide,
+      patchedPackageName: patchedPackageName.trim(),
+      force,
+      exclusive,
+      bundles: cleanedBundles,
+      includePatches: includeList,
+      excludePatches: excludeList,
+      options: cleanOptions,
+    };
+    persistPresets([next, ...savedPresets.filter((p) => p.label !== label)].slice(0, 16));
+    onNotify(`Saved preset: ${label}`);
+  };
+
+  const applyPreset = (p: SavedPreset) => {
+    setAppId(slugifyId(p.appName));
+    setAppName(p.appName);
+    setPackageName(p.packageName);
+    setCategory(p.category || category);
+    setCustomAppName(p.customAppName || '');
+    setRecommendedVersion(p.recommendedVersion || 'latest');
+    setStripLibs(p.stripLibs ?? 'arm64-v8a');
+    setSideBySide(p.sideBySide !== false);
+    setPatchedPackageName(p.patchedPackageName || toSMediaPackageName(p.appName));
+    setForce(p.force !== false);
+    setExclusive(Boolean(p.exclusive));
+    if (p.bundles?.length) setBundles(filterActiveBundles(p.bundles));
+    setPatchOptions(p.options || {});
+    if (p.includePatches?.length) setSelectedPatches(new Set(p.includePatches));
+    onNotify(`Loaded preset: ${p.label}`);
+  };
+
+  const handleImportRecipeFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}')) as {
+          name?: string;
+          packageName?: string;
+          category?: string;
+          customAppName?: string;
+          recommendedVersion?: string;
+          sideBySide?: boolean;
+          patchedPackageName?: string;
+          variants?: Array<{
+            stages?: Array<{
+              bundles?: string[];
+              stripLibs?: string;
+              force?: boolean;
+              exclusive?: boolean;
+              includePatches?: string[];
+              excludePatches?: string[];
+              options?: Record<string, string>;
+            }>;
+          }>;
+        };
+        const st = parsed.variants?.[0]?.stages?.[0];
+        if (!parsed.packageName) throw new Error('Missing packageName in recipe JSON.');
+        applyPreset({
+          id: `imp-${Date.now()}`,
+          label: parsed.name || parsed.packageName,
+          appName: parsed.name || parsed.packageName,
+          packageName: parsed.packageName,
+          category: parsed.category || 'Productivity',
+          customAppName: parsed.customAppName || '',
+          recommendedVersion: parsed.recommendedVersion || 'latest',
+          stripLibs: st?.stripLibs ?? 'arm64-v8a',
+          sideBySide: parsed.sideBySide !== false,
+          patchedPackageName: parsed.patchedPackageName || toSMediaPackageName(parsed.name || parsed.packageName),
+          force: st?.force !== false,
+          exclusive: Boolean(st?.exclusive),
+          bundles: st?.bundles || ['MorpheApp/morphe-patches'],
+          includePatches: st?.includePatches || [],
+          excludePatches: st?.excludePatches || [],
+          options: st?.options || {},
+        });
+      } catch (err) {
+        onNotify(err instanceof Error ? err.message : 'Invalid recipe JSON', 'error');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   return (
     <div className="p-6 max-w-7xl mx-auto grid grid-cols-1 xl:grid-cols-12 gap-6">
       {/* Left Column: Branding + Bundles + Live Patches */}
       <div className="xl:col-span-7 space-y-5">
+        {/* Saved Presets & Import JSON Bar */}
+        <section className="smedia-surface rounded-2xl p-3.5 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span className="text-[11px] font-semibold mr-1" style={{ color: 'var(--text-muted)' }}>
+              Presets:
+            </span>
+            {savedPresets.length === 0 ? (
+              <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                None saved yet
+              </span>
+            ) : (
+              savedPresets.map((p) => (
+                <span
+                  key={p.id}
+                  className="smedia-raised rounded-lg px-2 py-1 text-[11px] inline-flex items-center gap-1.5 border"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <button
+                    onClick={() => applyPreset(p)}
+                    className="cursor-pointer hover:underline truncate max-w-[160px]"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {p.label}
+                  </button>
+                  <button
+                    onClick={() => persistPresets(savedPresets.filter((x) => x.id !== p.id))}
+                    className="cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
+                    title="Remove preset"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={handleSavePreset}
+              className="smedia-btn-secondary px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3 h-3" /> Save Preset
+            </button>
+            <button
+              onClick={() => importFileRef.current?.click()}
+              className="smedia-btn-secondary px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
+            >
+              <UploadCloud className="w-3 h-3" /> Import JSON
+            </button>
+            <input ref={importFileRef} type="file" accept=".json,application/json" className="hidden" onChange={handleImportRecipeFile} />
+          </div>
+        </section>
+
         {/* 1. Target App & Custom Branding */}
         <section className="smedia-surface rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">

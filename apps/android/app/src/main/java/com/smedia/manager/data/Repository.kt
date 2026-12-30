@@ -221,7 +221,7 @@ object SMediaRepository {
                         description = a.optString("description"),
                         iconUrl = a.optString("iconUrl").takeIf { it.isNotBlank() && it != "null" },
                         recommendedVersion = a.optString("recommendedVersion").takeIf { it.isNotBlank() && it != "null" },
-                        apkMirrorUrl = a.optString("apkMirrorUrl", "https://www.apkmirror.com/?s=$pkg"),
+                        apkMirrorUrl = a.optString("apkMirrorUrl", "https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=$pkg"),
                         apkPureUrl = a.optString("apkPureUrl", "https://apkpure.com/search?q=$pkg"),
                         variants = variants,
                         installedVersion = getInstalledVersion(context, pkg),
@@ -251,10 +251,48 @@ object SMediaRepository {
         }
         val clientsObj = root.optJSONObject("clients")?.let { c ->
             ClientReleaseInfo(
-                version = c.optString("version", "2.8.0").removePrefix("v"),
+                version = c.optString("version", "2.9.0").removePrefix("v"),
                 androidApkUrl = c.optString("androidApkUrl").takeIf { it.isNotBlank() && it != "null" },
                 releaseUrl = c.optString("releaseUrl").takeIf { it.isNotBlank() && it != "null" },
             )
+        }
+        root.optJSONArray("customBuilds")?.let { cbArr ->
+            for (i in 0 until cbArr.length()) {
+                val cb = cbArr.optJSONObject(i) ?: continue
+                val dl = cb.optString("downloadUrl").takeIf { it.isNotBlank() && it != "null" } ?: continue
+                val cid = cb.optString("id", "custom-$i")
+                val cname = cb.optString("name", cid)
+                val cver = cb.optString("version", "custom")
+                val cfile = cb.optString("fileName").takeIf { it.isNotBlank() && it != "null" }
+                apps.add(
+                    StoreApp(
+                        id = "custom-$cid-$i",
+                        packageName = "custom.$cid",
+                        name = "$cname (Custom)",
+                        category = "Custom",
+                        description = "On-demand custom APK built via GitHub Actions.",
+                        iconUrl = null,
+                        recommendedVersion = cver,
+                        apkMirrorUrl = dl,
+                        apkPureUrl = dl,
+                        variants = listOf(
+                            ManifestVariant(
+                                id = "custom",
+                                label = "Custom Build",
+                                patcher = "universal",
+                                features = listOf("Custom Build"),
+                                status = "ready",
+                                version = cver,
+                                fileName = cfile,
+                                fileSize = cb.optLong("fileSize", 0L),
+                                sha256 = null,
+                                downloadUrl = dl,
+                                builtAt = cb.optString("builtAt").takeIf { it.isNotBlank() && it != "null" },
+                            )
+                        ),
+                    )
+                )
+            }
         }
         return SMediaFeed(
             repository = root.optString("repository"),
@@ -341,8 +379,8 @@ object SMediaRepository {
             awaitingApp("youtube", "com.google.android.youtube", "YouTube", "Video", "Ad-free YouTube with SponsorBlock, Return Dislike, and AMOLED.", "universal", "https://www.apkmirror.com/apk/google-inc/youtube/", "https://apkpure.com/youtube/com.google.android.youtube"),
             awaitingApp("youtube-music", "com.google.android.apps.youtube.music", "YouTube Music", "Music", "Ad-free YouTube Music with background play and repeat.", "universal", "https://www.apkmirror.com/apk/google-inc/youtube-music/", "https://apkpure.com/youtube-music/com.google.android.apps.youtube.music"),
             awaitingApp("reddit", "com.reddit.frontpage", "Reddit", "Social", "Ad-free Reddit feed with sanitized links and telemetry stripped.", "universal", "https://www.apkmirror.com/apk/redditinc/reddit/", "https://apkpure.com/reddit/com.reddit.frontpage"),
-            awaitingApp("tiktok", "com.zhiliaoapp.musically", "TikTok", "Video", "Watermark-free downloads and no feed ads.", "universal", "https://www.apkmirror.com/apk/tiktok-pte-ltd/tik-tok-including-musical-ly/", "https://apkpure.com/tiktok-musically/com.zhiliaoapp.musically"),
-            awaitingApp("spotify", "com.spotify.music", "Spotify", "Music", "Cleaner Spotify UI with custom themes.", "revanced", "https://www.apkmirror.com/apk/spotify-ab/spotify-music-and-podcasts/", "https://apkpure.com/spotify-music-and-podcasts-streaming/com.spotify.music"),
+            awaitingApp("tiktok", "com.zhiliaoapp.musically", "TikTok", "Video", "Watermark-free downloads and no feed ads.", "universal", "https://www.apkmirror.com/apk/tiktok-pte-ltd/tik-tok-including-musical-ly/", "https://apkpure.com/tiktok-short-videos-live/com.zhiliaoapp.musically"),
+            awaitingApp("spotify", "com.spotify.music", "Spotify", "Music", "Cleaner Spotify UI with custom themes.", "revanced", "https://www.apkmirror.com/apk/spotify-ab/spotify/", "https://apkpure.com/spotify-music-and-podcasts/com.spotify.music"),
             awaitingApp("twitter", "com.twitter.android", "X (Twitter)", "Social", "Hide promoted tweets and download media.", "universal", "https://www.apkmirror.com/apk/x-corp/twitter/", "https://apkpure.com/x/com.twitter.android"),
         )
 

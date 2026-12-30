@@ -1,8 +1,8 @@
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cleanRepoSlug, computeSha256, downloadFile, resolveLatestRelease } from './github-utils.mjs';
-import { buildMorpheCustomIconDir, customizeApkBranding, ensurePersistentKeystore, findJava } from './customize-apk.mjs';
+import { cleanRepoSlug, computeSha256, downloadFile, resolveLatestRelease, writeFileAtomic } from './github-utils.mjs';
+import { buildMorpheCustomIconDir, customizeApkBranding, ensurePersistentKeystore, findJava, getJvmTuningArgs } from './customize-apk.mjs';
 import { isValidAndroidPackage, toSMediaPackageName } from './package-name.mjs';
 
 const SUPPORTED_EXTS = ['apk', 'apkm', 'apks', 'xapk'];
@@ -70,7 +70,7 @@ fs.mkdirSync(cacheDir, { recursive: true });
 
 function writeMeta(meta) {
   const metaPath = path.join(outDir, `${appId}-${variantId}.meta.json`);
-  fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n', 'utf8');
+  writeFileAtomic(metaPath, JSON.stringify(meta, null, 2) + '\n');
   console.log(`Wrote metadata: ${metaPath}`);
 }
 
@@ -138,11 +138,55 @@ function runCommand(bin, args, envExtra = {}, timeoutMs = 10 * 60 * 1000) {
   });
 }
 
+/**
+ * Fast (~2ms) pure-Node ZIP Central Directory reader that detects ABIs inside split
+ * bundles (.xapk / .apkm / .apks) BEFORE invoking APKEditor merge.
+ */
+function probeSplitBundleAbis(bundlePath) {
+  let fd;
+  try {
+    const stat = fs.statSync(bundlePath);
+    if (stat.size < 100 * 1024) return [];
+    fd = fs.openSync(bundlePath, 'r');
+    const tailLen = Math.min(stat.size, 65536 + 22);
+    const tail = Buffer.alloc(tailLen);
+    fs.readSync(fd, tail, 0, tailLen, stat.size - tailLen);
+    let eocd = -1;
+    for (let i = tail.length - 22; i >= 0; i--) {
+      if (tail.readUInt32LE(i) === 0x06054b50) {
+        eocd = i;
+        break;
+      }
+    }
+    if (eocd === -1) return [];
+    const cdSize = tail.readUInt32LE(eocd + 12);
+    const cdOffset = tail.readUInt32LE(eocd + 16);
+    if (cdSize === 0 || cdOffset + cdSize > stat.size) return [];
+    const cd = Buffer.alloc(cdSize);
+    fs.readSync(fd, cd, 0, cdSize, cdOffset);
+    const abis = new Set();
+    let pos = 0;
+    while (pos + 46 <= cd.length && cd.readUInt32LE(pos) === 0x02014b50) {
+      const nameLen = cd.readUInt16LE(pos + 28);
+      const extraLen = cd.readUInt16LE(pos + 30);
+      const commentLen = cd.readUInt16LE(pos + 32);
+      const name = cd.subarray(pos + 46, pos + 46 + nameLen).toString('utf8').toLowerCase();
+      if (/arm64[_-]v8a/.test(name)) abis.add('arm64-v8a');
+      if (/armeabi[_-]v7a/.test(name)) abis.add('armeabi-v7a');
+      if (/x86[_-]64/.test(name)) abis.add('x86_64');
+      else if (/(^|[._/])x86([._/]|$)/.test(name)) abis.add('x86');
+      pos += 46 + nameLen + extraLen + commentLen;
+    }
+    return Array.from(abis);
+  } catch {
+    return [];
+  } finally {
+    if (fd !== undefined) try { fs.closeSync(fd); } catch {}
+  }
+}
+
 function runJavaJar(jarPath, args, envExtra = {}) {
-  const javaBin = process.env.JAVA_HOME
-    ? path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
-    : 'java';
-  return runCommand(javaBin, ['-jar', jarPath, ...args], envExtra);
+  return runCommand(findJava(), [...getJvmTuningArgs(), '-jar', jarPath, ...args], envExtra);
 }
 
 async function ensureEngineJar(engine) {
@@ -370,47 +414,51 @@ function verifyApkSignature(apkPath, allowedSha256List) {
  * from the active bundle repositories' patches-list.json (supports both Morphe array and map schemas).
  */
 async function fetchBundlePatchesMetadata(bundleRefs, targetPkg) {
-  const patches = [];
-  for (const ref of bundleRefs) {
-    const slug = cleanRepoSlug(ref);
-    if (!/^[^/]+\/[^/]+$/.test(slug)) continue;
-    let parsed = null;
-    for (const branch of ['main', 'master']) {
-      try {
-        const res = await fetch(`https://raw.githubusercontent.com/${slug}/${branch}/patches-list.json`, {
-          headers: { 'User-Agent': 'sMedia-Pipeline/2.5' },
-          signal: AbortSignal.timeout(12000),
-        });
-        if (!res.ok) continue;
-        parsed = await res.json();
-        break;
-      } catch {
-        // try next branch
+  const slugs = Array.from(
+    new Set(bundleRefs.map((ref) => cleanRepoSlug(ref)).filter((slug) => /^[^/]+\/[^/]+$/.test(slug)))
+  );
+  const perBundle = await Promise.all(
+    slugs.map(async (slug) => {
+      let parsed = null;
+      for (const branch of ['main', 'master']) {
+        try {
+          const res = await fetch(`https://raw.githubusercontent.com/${slug}/${branch}/patches-list.json`, {
+            headers: { 'User-Agent': 'sMedia-Pipeline/2.9' },
+            signal: AbortSignal.timeout(12000),
+          });
+          if (!res.ok) continue;
+          parsed = await res.json();
+          break;
+        } catch {
+          // try next branch
+        }
       }
-    }
-    if (!parsed) continue;
-    const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.patches) ? parsed.patches : [];
-    for (const p of list) {
-      if (!p?.name) continue;
-      const cp = p.compatiblePackages;
-      let matches = false;
-      if (!cp) {
-        matches = true;
-      } else if (Array.isArray(cp)) {
-        matches = cp.length === 0 || cp.some((item) => !item?.packageName || item.packageName === targetPkg);
-      } else if (typeof cp === 'object') {
-        matches = Object.keys(cp).length === 0 || Boolean(cp[targetPkg]);
+      if (!parsed) return [];
+      const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.patches) ? parsed.patches : [];
+      const out = [];
+      for (const p of list) {
+        if (!p?.name) continue;
+        const cp = p.compatiblePackages;
+        let matches = false;
+        if (!cp) {
+          matches = true;
+        } else if (Array.isArray(cp)) {
+          matches = cp.length === 0 || cp.some((item) => !item?.packageName || item.packageName === targetPkg);
+        } else if (typeof cp === 'object') {
+          matches = Object.keys(cp).length === 0 || Boolean(cp[targetPkg]);
+        }
+        if (matches) {
+          out.push({
+            name: String(p.name),
+            isDefault: p.default === true || p.use === true,
+            bundle: slug,
+          });
+        }
       }
-      if (matches) {
-        patches.push({
-          name: String(p.name),
-          isDefault: p.default === true || p.use === true,
-          bundle: slug,
-        });
-      }
-    }
-  }
-  return patches;
+      return out;
+    })
+  );
+  return perBundle.flat();
 }
 
 async function fetchBundleCompatibility(bundleRefs, targetPkg) {
@@ -692,6 +740,13 @@ async function autoFetchViaApkeep(compat, workDir) {
       try {
         console.log(`Trying PureAPK variant #${idx + 1} (.${alt.ext}) for ${appSpec}...`);
         await downloadFile(alt.url, altDest, 1);
+        if (alt.ext !== 'apk') {
+          const probedAbis = probeSplitBundleAbis(altDest);
+          if (probedAbis.length > 0 && !probedAbis.includes('arm64-v8a')) {
+            console.log(`Skipping variant #${idx + 1} (${probedAbis.join(',')}, no arm64-v8a) before merge.`);
+            continue;
+          }
+        }
         const resultObj = await validateAndStoreStock(altDest, alt.ext, ver, compat, workDir, 'pureapk-arm64');
         if (!resultObj) continue;
         if (resultObj.abis.length === 0 || resultObj.abis.includes('arm64-v8a')) {
@@ -757,6 +812,43 @@ async function acquireStockApk(compat, workDir) {
         } catch {
           // Try next extension
         }
+      }
+    }
+  }
+
+  // 3b. Reuse verified local stock APK cache (skips re-downloading & APKEditor merging on rebuilds)
+  if (process.env.FORCE_STOCK_REFRESH !== 'true') {
+    const stockDir = path.join(cacheDir, 'stock');
+    if (fs.existsSync(stockDir)) {
+      const verCandidates = [];
+      if (app.recommendedVersion && app.recommendedVersion !== 'latest') {
+        verCandidates.push(app.recommendedVersion);
+      }
+      for (const v of [...compat.stableVersions].sort(compareVersionsDesc)) {
+        if (!verCandidates.includes(v)) verCandidates.push(v);
+      }
+      verCandidates.push('latest');
+
+      for (const ver of verCandidates) {
+        const cand = path.join(stockDir, `${app.packageName}-${ver}.apk`);
+        if (!fs.existsSync(cand) || !isZipFile(cand)) continue;
+        const st = fs.statSync(cand);
+        if (st.size < 1.5 * 1024 * 1024) continue;
+        const abis = listApkAbis(cand);
+        if (abis.length > 0 && !abis.includes('arm64-v8a')) continue;
+        const sigCheck = verifyApkSignature(cand, compat.signatures);
+        if (sigCheck.checked && !sigCheck.ok) continue;
+        console.log(`Reusing cached stock APK: ${path.basename(cand)} (${abis.join(', ') || 'universal'} verified)`);
+        return {
+          path: cand,
+          version: ver,
+          format: 'apk',
+          sourceFormat: 'apk',
+          abis,
+          mergedWithApkEditor: false,
+          stockProvider: `local-stock-cache${sigCheck.checked ? '-sig-verified' : ''}`,
+          usedForceFallback: ver === 'latest',
+        };
       }
     }
   }
@@ -912,8 +1004,6 @@ async function main() {
   for (let i = 0; i < stages.length; i++) {
     const stage = stages[i];
     const isFinal = i === stages.length - 1;
-    const { jarPath, version } = await ensureEngineJar(stage.engine);
-    usedVersions.push(`${stage.engine}:${version}`);
 
     const stageOut = isFinal
       ? path.join(outDir, `sMedia-${app.id}-${variant.id}-${(stock.version || 'latest').replace(/[^a-zA-Z0-9._-]/g, '_')}.apk`)
@@ -934,18 +1024,24 @@ async function main() {
       stageBundles.push('MorpheApp/morphe-patches');
     }
 
-    const resolvedBundles = [];
-    for (const b of stageBundles) {
-      const resolved = await ensureBundle(b, stage.engine);
-      resolvedBundles.push({
+    // Download/resolve patcher engine JAR and all patch bundles in parallel
+    const [{ jarPath, version }, bundleResults] = await Promise.all([
+      ensureEngineJar(stage.engine),
+      Promise.all(stageBundles.map((b) => ensureBundle(b, stage.engine))),
+    ]);
+    usedVersions.push(`${stage.engine}:${version}`);
+
+    const resolvedBundles = stageBundles.map((b, idx) => {
+      const resolved = bundleResults[idx];
+      usedBundles.push(`${cleanRepoSlug(b)}@${resolved.version}`);
+      return {
         ref: b,
         slug: cleanRepoSlug(b),
         path: resolved.path,
         version: resolved.version,
         autoAdded: autoAddedMorphe && cleanRepoSlug(b).toLowerCase() === 'morpheapp/morphe-patches',
-      });
-      usedBundles.push(`${cleanRepoSlug(b)}@${resolved.version}`);
-    }
+      };
+    });
 
     const hasPrefixFilter = Array.isArray(stage.includePatchPrefixes) && stage.includePatchPrefixes.length > 0;
     const customAppName = String(opts['custom-name'] || variant.customAppName || app.customAppName || '').trim();

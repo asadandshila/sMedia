@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { resolveLatestRelease, resolveReleaseByTag } from './github-utils.mjs';
+import { mapWithConcurrency, resolveLatestRelease, resolveReleaseByTag, writeFileAtomic } from './github-utils.mjs';
 import { toSMediaPackageName } from './package-name.mjs';
+import { buildApkMirrorUrl, buildApkPureUrl } from './store-links.mjs';
 
 function parseArgs(argv) {
   const opts = {};
@@ -49,10 +50,14 @@ if (metaDir && fs.existsSync(metaDir)) {
   walk(metaDir);
 }
 
-// Resolve live patcher & companion release tags (for both --seed and CI enrichment)
+// Resolve live patcher & companion release tags concurrently (6-worker pool)
 const patcherVersions = {};
-for (const tr of matrix.trackedRepos || []) {
+const trackedList = matrix.trackedRepos || [];
+const trackedResults = await mapWithConcurrency(trackedList, 6, async (tr) => {
   const rel = await resolveLatestRelease(tr.repo);
+  return { tr, rel };
+});
+for (const { tr, rel } of trackedResults) {
   if (rel) {
     patcherVersions[tr.id] = {
       repo: tr.repo,
@@ -222,8 +227,12 @@ const appsOut = matrix.apps.map((app) => {
     description: app.description,
     iconUrl: app.iconUrl || null,
     recommendedVersion: app.recommendedVersion || null,
-    apkMirrorUrl: app.apkMirrorUrl || `https://www.apkmirror.com/?s=${encodeURIComponent(app.packageName)}`,
-    apkPureUrl: app.apkPureUrl || `https://apkpure.com/search?q=${encodeURIComponent(app.packageName)}`,
+    apkMirrorUrl: isCompanion
+      ? app.apkMirrorUrl || `https://github.com/${app.stockSource?.repo}/releases`
+      : app.apkMirrorUrl || buildApkMirrorUrl(app.packageName),
+    apkPureUrl: isCompanion
+      ? app.apkPureUrl || `https://github.com/${app.stockSource?.repo}/releases`
+      : app.apkPureUrl || buildApkPureUrl(app.packageName),
     stockAssetName: app.stockSource?.assetName || null,
     variants: variantsOut,
   };
@@ -264,7 +273,12 @@ function compareSemver(a, b) {
 
 const clientsRepo = repo && !repo.includes('YOUR_GITHUB_USERNAME') ? repo : 'asadandshila/sMedia';
 const clientsTag = 'clients-latest';
-const liveClientsRel = await resolveLatestRelease(clientsRepo);
+const [liveClientsRel, customRel] = await Promise.all([
+  resolveLatestRelease(clientsRepo),
+  clientsRepo && !clientsRepo.includes('YOUR_GITHUB_USERNAME')
+    ? resolveReleaseByTag(clientsRepo, 'custom-builds')
+    : Promise.resolve(null),
+]);
 const clientTagVer =
   liveClientsRel?.tag?.replace(/^v/i, '') && /^\d+\.\d+/.test(liveClientsRel.tag.replace(/^v/i, ''))
     ? liveClientsRel.tag.replace(/^v/i, '')
@@ -274,9 +288,7 @@ const resolvedClientVersion = compareSemver(desktopVersion, clientTagVer) >= 0 ?
 // Index any on-demand APKs published to the "custom-builds" release so every app
 // built through Custom App Build shows up directly as "Ready to download" across all clients.
 const customBuilds = [];
-if (clientsRepo && !clientsRepo.includes('YOUR_GITHUB_USERNAME')) {
-  const customRel = await resolveReleaseByTag(clientsRepo, 'custom-builds');
-  if (customRel && Array.isArray(customRel.assets)) {
+if (customRel && Array.isArray(customRel.assets)) {
     for (const asset of customRel.assets) {
       if (!/\.apk$/i.test(asset.name)) continue;
       const m = asset.name.match(/^sMedia-(.+)-custom-(.+)\.apk$/i);
@@ -298,7 +310,6 @@ if (clientsRepo && !clientsRepo.includes('YOUR_GITHUB_USERNAME')) {
       });
     }
   }
-}
 
 const signerSet = new Set();
 let anyV2 = false;
@@ -357,6 +368,5 @@ const manifest = {
     .slice(0, 60),
 };
 
-fs.mkdirSync(path.dirname(outPath), { recursive: true });
-fs.writeFileSync(outPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+writeFileAtomic(outPath, JSON.stringify(manifest, null, 2) + '\n');
 console.log(`Generated manifest: ${outPath} (${manifest.apps.length} apps, ${manifest.updates.length} updates)`);

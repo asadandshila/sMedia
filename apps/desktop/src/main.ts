@@ -442,6 +442,9 @@ const singleLock = app.requestSingleInstanceLock();
 if (!singleLock) {
   app.quit();
 } else {
+  app.commandLine.appendSwitch('enable-gpu-rasterization');
+  app.commandLine.appendSwitch('enable-zero-copy');
+
   app.on('second-instance', () => {
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
@@ -1057,6 +1060,146 @@ if (!singleLock) {
         }
       }
     );
+
+    const getDirStats = (dirPath: string): { bytes: number; files: number } => {
+      if (!fs.existsSync(dirPath)) return { bytes: 0, files: 0 };
+      let bytes = 0;
+      let files = 0;
+      const walk = (d: string) => {
+        let entries: fs.Dirent[];
+        try {
+          entries = fs.readdirSync(d, { withFileTypes: true });
+        } catch {
+          return;
+        }
+        for (const e of entries) {
+          const full = path.join(d, e.name);
+          if (e.isDirectory()) walk(full);
+          else {
+            try {
+              bytes += fs.statSync(full).size;
+              files += 1;
+            } catch {
+              // ignore transient file
+            }
+          }
+        }
+      };
+      walk(dirPath);
+      return { bytes, files };
+    };
+
+    const readCacheStats = () => {
+      const pCache = path.join(downloadsDir, 'pipeline-cache');
+      const engines = getDirStats(path.join(pCache, 'engines'));
+      const tools = getDirStats(path.join(pCache, 'tools'));
+      return {
+        stock: getDirStats(path.join(pCache, 'stock')),
+        bundles: getDirStats(path.join(pCache, 'bundles')),
+        enginesTools: { bytes: engines.bytes + tools.bytes, files: engines.files + tools.files },
+        work: getDirStats(path.join(pCache, 'work')),
+        customBuilds: getDirStats(path.join(downloadsDir, 'custom-builds')),
+        cacheRoot: pCache,
+      };
+    };
+
+    ipcMain.handle('system:hardwareInfo', () => {
+      const cpus = os.cpus();
+      return {
+        cpuModel: cpus[0]?.model?.trim() || 'Unknown CPU',
+        cpuCores: cpus.length || 1,
+        totalMemBytes: os.totalmem(),
+        freeMemBytes: os.freemem(),
+        gpuStatus: app.getGPUFeatureStatus(),
+        recommendedParallelDownloads: Math.min(4, Math.max(2, Math.floor((cpus.length || 2) / 2))),
+      };
+    });
+
+    ipcMain.handle('cache:stats', () => readCacheStats());
+
+    ipcMain.handle('cache:clear', (_ev, scope: 'work' | 'stock' | 'all-cache') => {
+      const pCache = path.join(downloadsDir, 'pipeline-cache');
+      if (scope === 'work') {
+        fs.rmSync(path.join(pCache, 'work'), { recursive: true, force: true });
+      } else if (scope === 'stock') {
+        fs.rmSync(path.join(pCache, 'stock'), { recursive: true, force: true });
+      } else if (scope === 'all-cache') {
+        fs.rmSync(pCache, { recursive: true, force: true });
+      }
+      return readCacheStats();
+    });
+
+    ipcMain.handle('builds:listLocal', () => {
+      const customOutDir = path.join(downloadsDir, 'custom-builds');
+      if (!fs.existsSync(customOutDir)) return [];
+      const metaByFile = new Map<string, Record<string, unknown>>();
+      for (const f of fs.readdirSync(customOutDir)) {
+        if (!f.endsWith('.meta.json')) continue;
+        try {
+          const parsed = JSON.parse(fs.readFileSync(path.join(customOutDir, f), 'utf8')) as Record<string, unknown>;
+          if (typeof parsed.fileName === 'string') {
+            metaByFile.set(parsed.fileName, { ...parsed, _metaPath: path.join(customOutDir, f) });
+          }
+        } catch {
+          // ignore malformed meta
+        }
+      }
+      const items = [];
+      for (const f of fs.readdirSync(customOutDir)) {
+        if (!f.toLowerCase().endsWith('.apk')) continue;
+        const full = path.join(customOutDir, f);
+        let st: fs.Stats;
+        try {
+          st = fs.statSync(full);
+        } catch {
+          continue;
+        }
+        const meta = metaByFile.get(f);
+        items.push({
+          fileName: f,
+          filePath: full,
+          fileSize: st.size,
+          modifiedAt: st.mtime.toISOString(),
+          appName: typeof meta?.appName === 'string' ? meta.appName : f.replace(/\.apk$/i, ''),
+          appLabel: typeof meta?.appLabel === 'string' ? meta.appLabel : (typeof meta?.appName === 'string' ? meta.appName : f),
+          packageName: typeof meta?.patchedPackageName === 'string' ? meta.patchedPackageName : (typeof meta?.packageName === 'string' ? meta.packageName : ''),
+          originalPackageName: typeof meta?.originalPackageName === 'string' ? meta.originalPackageName : (typeof meta?.packageName === 'string' ? meta.packageName : ''),
+          sideBySide: Boolean(meta?.sideBySide),
+          version: typeof meta?.version === 'string' ? meta.version : 'custom',
+          abis: Array.isArray(meta?.abis) ? meta.abis.map(String) : [],
+          signatureVerified: Boolean(meta?.signatureVerified),
+          v2Signed: Boolean(meta?.v2Signed),
+          v3Signed: Boolean(meta?.v3Signed),
+          signerSha256: typeof meta?.signerSha256 === 'string' ? meta.signerSha256 : null,
+        });
+      }
+      items.sort((a, b) => new Date(b.modifiedAt).getTime() - new Date(a.modifiedAt).getTime());
+      return items;
+    });
+
+    ipcMain.handle('builds:deleteLocal', (_ev, filePath: string) => {
+      const customOutDir = path.resolve(downloadsDir, 'custom-builds');
+      const resolved = path.resolve(String(filePath || ''));
+      if (!resolved.startsWith(customOutDir + path.sep)) {
+        return { ok: false, error: 'Refused to delete file outside custom-builds directory.' };
+      }
+      const targetName = path.basename(resolved);
+      if (fs.existsSync(resolved)) fs.unlinkSync(resolved);
+      // Remove matching meta.json if it references this APK
+      if (fs.existsSync(customOutDir)) {
+        for (const f of fs.readdirSync(customOutDir)) {
+          if (!f.endsWith('.meta.json')) continue;
+          const mp = path.join(customOutDir, f);
+          try {
+            const parsed = JSON.parse(fs.readFileSync(mp, 'utf8')) as { fileName?: string };
+            if (parsed.fileName === targetName) fs.unlinkSync(mp);
+          } catch {
+            // ignore
+          }
+        }
+      }
+      return { ok: true };
+    });
 
     ipcMain.handle('dialog:saveJson', async (_ev, payload: { fileName: string; content: string }) => {
       if (!mainWindow) return false;

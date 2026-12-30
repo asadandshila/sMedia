@@ -33,6 +33,17 @@ export function findJava() {
   return 'java';
 }
 
+/**
+ * Adaptive multi-core JVM flags for DEX/ARSC patching, APKEditor, and signing.
+ * Scales G1GC threads and heap cap dynamically to host CPU/RAM.
+ */
+export function getJvmTuningArgs() {
+  const totalMb = Math.floor(os.totalmem() / (1024 * 1024));
+  const heapMb = Math.max(1536, Math.min(4096, Math.floor(totalMb * 0.4)));
+  const gcThreads = Math.max(2, Math.min(8, os.cpus().length || 2));
+  return ['-XX:+UseG1GC', `-XX:ParallelGCThreads=${gcThreads}`, '-XX:+TieredCompilation', `-Xmx${heapMb}m`];
+}
+
 function findKeytool() {
   if (process.env.JAVA_HOME) {
     const bin = path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'keytool.exe' : 'keytool');
@@ -473,7 +484,7 @@ export async function customizeApkBranding({
     console.log(
       `Decoding APK resources with APKEditor (-t xml -dex) for ${[wantClone && 'side-by-side clone', wantName && 'custom name', wantIcon && 'custom icon'].filter(Boolean).join(' + ')}...`
     );
-    await runCommand(javaBin, ['-jar', apkEditorJar, 'd', '-t', 'xml', '-dex', '-no-cache', '-f', '-i', inputApk, '-o', decDir]);
+    await runCommand(javaBin, [...getJvmTuningArgs(), '-jar', apkEditorJar, 'd', '-t', 'xml', '-dex', '-no-cache', '-f', '-i', inputApk, '-o', decDir]);
 
     const manifestPath = path.join(decDir, 'AndroidManifest.xml');
     if (!fs.existsSync(manifestPath)) {
@@ -621,14 +632,14 @@ export async function customizeApkBranding({
 
     console.log('Rebuilding APK with APKEditor...');
     try {
-      await runCommand(javaBin, ['-jar', apkEditorJar, 'b', '-f', '-i', decDir, '-o', unsignedApk]);
+      await runCommand(javaBin, [...getJvmTuningArgs(), '-jar', apkEditorJar, 'b', '-f', '-i', decDir, '-o', unsignedApk]);
     } catch (buildErr) {
       if (pkgInfoBackups.length > 0) {
         console.warn('APKEditor build failed with renamed package-info.json; retrying manifest-only rename...');
         for (const bak of pkgInfoBackups) {
           fs.writeFileSync(bak.filePath, bak.original, 'utf8');
         }
-        await runCommand(javaBin, ['-jar', apkEditorJar, 'b', '-f', '-i', decDir, '-o', unsignedApk]);
+        await runCommand(javaBin, [...getJvmTuningArgs(), '-jar', apkEditorJar, 'b', '-f', '-i', decDir, '-o', unsignedApk]);
       } else {
         throw buildErr;
       }
@@ -666,7 +677,7 @@ export async function customizeApkBranding({
       toSignApk,
     ];
     if (fs.existsSync(apksignerJar)) {
-      await runCommand(javaBin, ['-jar', apksignerJar, ...signArgs]);
+      await runCommand(javaBin, [...getJvmTuningArgs(), '-jar', apksignerJar, ...signArgs]);
     } else {
       await runCommand(apksigner, signArgs);
     }

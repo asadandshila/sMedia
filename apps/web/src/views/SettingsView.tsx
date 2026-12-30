@@ -1,18 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Cpu,
   Download,
   ExternalLink,
   FolderOpen,
   GitBranch,
+  HardDrive,
   Loader2,
   RefreshCw,
   Save,
   Shield,
   Smartphone,
+  Trash2,
 } from 'lucide-react';
-import { formatRelativeTime, openExternalUrl } from '../services/feed';
-import type { AdbDevice, ClientUpdateStatus, PipelineConfig, SMediaManifest } from '../types';
+import { formatBytes, formatRelativeTime, openExternalUrl } from '../services/feed';
+import type { AdbDevice, CacheStats, ClientUpdateStatus, HardwareInfo, PipelineConfig, SMediaManifest } from '../types';
 
 interface SettingsViewProps {
   config: PipelineConfig;
@@ -52,6 +55,31 @@ export function SettingsView({
   const [repo, setRepo] = useState(config.repo);
   const [manifestUrl, setManifestUrl] = useState(config.manifestUrl);
   const [githubToken, setGithubToken] = useState(config.githubToken);
+  const [hwInfo, setHwInfo] = useState<HardwareInfo | null>(null);
+  const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
+  const [clearingCache, setClearingCache] = useState<string | null>(null);
+
+  const loadDesktopPerf = () => {
+    if (!window.smediaDesktop?.getHardwareInfo) return;
+    window.smediaDesktop.getHardwareInfo().then(setHwInfo).catch(() => {});
+    window.smediaDesktop.getCacheStats?.().then(setCacheStats).catch(() => {});
+  };
+
+  useEffect(() => {
+    loadDesktopPerf();
+  }, []);
+
+  const handleClearCache = async (scope: 'work' | 'stock') => {
+    if (!window.smediaDesktop?.clearCache) return;
+    setClearingCache(scope);
+    try {
+      const next = await window.smediaDesktop.clearCache(scope);
+      setCacheStats(next);
+      onNotify(scope === 'work' ? 'Cleared temporary work files.' : 'Cleared cached stock APKs.');
+    } finally {
+      setClearingCache(null);
+    }
+  };
 
   const handleSave = () => {
     onSaveConfig({
@@ -246,6 +274,97 @@ export function SettingsView({
           <li><code>check-updates.yml</code> runs every 6 hours, detects new Morphe / community patcher / MicroG releases, triggers <code>build-apks.yml</code>, publishes APKs to <code>builds-latest</code>, and updates all 3 clients automatically.</li>
         </ol>
       </section>
+
+      {/* Desktop-only Hardware Acceleration, Parallelism & Cache */}
+      {window.smediaDesktop?.isDesktop && (
+        <section className="smedia-surface rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Cpu className="w-4 h-4" style={{ color: 'var(--accent-emerald-bright)' }} />
+              <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                Hardware acceleration, parallelism &amp; cache
+              </h3>
+            </div>
+            <button onClick={loadDesktopPerf} className="smedia-btn-secondary px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer">
+              <RefreshCw className="w-3 h-3" /> Refresh
+            </button>
+          </div>
+          {hwInfo && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div className="smedia-raised rounded-xl p-3 border" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>CPU / JVM GC Threads</div>
+                <div className="font-semibold truncate mt-0.5" style={{ color: 'var(--text-primary)' }}>
+                  {hwInfo.cpuCores} threads · {hwInfo.recommendedParallelDownloads}x downloads
+                </div>
+                <div className="text-[10.5px] truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>{hwInfo.cpuModel}</div>
+              </div>
+              <div className="smedia-raised rounded-xl p-3 border" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>System RAM</div>
+                <div className="font-semibold mt-0.5 tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                  {formatBytes(hwInfo.freeMemBytes)} free / {formatBytes(hwInfo.totalMemBytes)}
+                </div>
+                <div className="text-[10.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Adaptive G1GC heap enabled</div>
+              </div>
+              <div className="smedia-raised rounded-xl p-3 border" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>GPU UI Rasterization</div>
+                <div
+                  className="font-semibold mt-0.5"
+                  style={{
+                    color: String(hwInfo.gpuStatus?.gpu_compositing || hwInfo.gpuStatus?.rasterization || '').includes('enabled')
+                      ? 'var(--accent-emerald-bright)'
+                      : 'var(--accent-amber)',
+                  }}
+                >
+                  {hwInfo.gpuStatus?.gpu_compositing || hwInfo.gpuStatus?.rasterization || 'Auto'}
+                </div>
+                <div className="text-[10.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>Zero-copy UI; patching runs on CPU/JVM</div>
+              </div>
+            </div>
+          )}
+          {cacheStats && (
+            <div className="space-y-2.5 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-medium flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+                  <HardDrive className="w-3.5 h-3.5" /> Pipeline cache breakdown
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => void handleClearCache('work')}
+                    disabled={clearingCache !== null}
+                    className="smedia-btn-secondary px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3" /> Clear Temp Work
+                  </button>
+                  <button
+                    onClick={() => void handleClearCache('stock')}
+                    disabled={clearingCache !== null}
+                    className="smedia-btn-secondary px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3" /> Clear Stock Cache
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] tabular-nums">
+                {[
+                  { label: 'Stock APKs', stat: cacheStats.stock },
+                  { label: 'Bundles', stat: cacheStats.bundles },
+                  { label: 'Engines/Tools', stat: cacheStats.enginesTools },
+                  { label: 'Temp Work', stat: cacheStats.work },
+                  { label: 'Custom Builds', stat: cacheStats.customBuilds },
+                ].map((row) => (
+                  <div key={row.label} className="smedia-raised rounded-lg p-2.5 border" style={{ borderColor: 'var(--border-subtle)' }}>
+                    <div style={{ color: 'var(--text-muted)' }}>{row.label}</div>
+                    <div className="font-semibold mt-0.5" style={{ color: 'var(--text-primary)' }}>
+                      {formatBytes(row.stat.bytes)}
+                    </div>
+                    <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{row.stat.files} file(s)</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Desktop-only ADB & Downloads */}
       {window.smediaDesktop?.isDesktop && (
