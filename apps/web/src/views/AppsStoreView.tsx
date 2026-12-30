@@ -22,6 +22,7 @@ import {
   formatRelativeTime,
   openExternalUrl,
 } from '../services/feed';
+import { toSMediaPackageName } from '../services/packageName';
 import type {
   AdbDevice,
   AppsCatalog,
@@ -790,8 +791,11 @@ export function AppsStoreView({
                             category: app.category,
                             iconUrl: app.iconUrl || item.catalogMeta?.i || null,
                             recommendedVersion: variant.version || app.recommendedVersion || 'latest',
-                            patchedPackageName: app.patchedPackageName || null,
-                            sideBySide: app.sideBySide !== false,
+                            patchedPackageName:
+                              app.patchedPackageName && app.patchedPackageName !== app.packageName
+                                ? app.patchedPackageName
+                                : toSMediaPackageName(app.id || app.name),
+                            sideBySide: true,
                             features: variant.features,
                             bundles: variant.bundles.map((b) => b.split('@')[0]),
                           })

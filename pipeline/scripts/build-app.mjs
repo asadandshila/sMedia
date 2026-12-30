@@ -92,9 +92,31 @@ function isZipFile(filePath) {
   }
 }
 
+function redactArgsForLog(args) {
+  const secretFlags = new Set(['--keystore-password', '--keystore-entry-password', '--ks-pass', '--key-pass']);
+  const out = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = String(args[i]);
+    if (secretFlags.has(a)) {
+      out.push(a);
+      if (i + 1 < args.length) {
+        out.push('***REDACTED***');
+        i += 1;
+      }
+    } else if (/^(--keystore-password|--keystore-entry-password|--ks-pass|--key-pass)=/.test(a)) {
+      out.push(`${a.split('=')[0]}=***REDACTED***`);
+    } else if (/^pass:/.test(a)) {
+      out.push('pass:***REDACTED***');
+    } else {
+      out.push(a);
+    }
+  }
+  return out;
+}
+
 function runCommand(bin, args, envExtra = {}, timeoutMs = 10 * 60 * 1000) {
   return new Promise((resolve, reject) => {
-    console.log(`> ${path.basename(bin)} ${args.join(' ')}`);
+    console.log(`> ${path.basename(bin)} ${redactArgsForLog(args).join(' ')}`);
     const child = spawn(bin, args, {
       stdio: 'inherit',
       shell: false,
@@ -900,98 +922,206 @@ async function main() {
     const args = ['patch'];
     const stageBundles = [...(stage.bundles || [])];
     const customClonePatch = stage.clonePatch || null;
-    // Ensure Morphe official bundle is present on final stage when using built-in "Clone app"
-    if (
+    const autoAddedMorphe =
       isFinal &&
       sideBySideEnabled &&
       targetPackageName !== app.packageName &&
       stage.engine === 'morphe' &&
       !customClonePatch &&
-      !stageBundles.some((b) => String(b).toLowerCase().includes('morpheapp/morphe-patches'))
-    ) {
+      !stageBundles.some((b) => String(b).toLowerCase().includes('morpheapp/morphe-patches'));
+
+    if (autoAddedMorphe) {
       stageBundles.push('MorpheApp/morphe-patches');
     }
 
+    const resolvedBundles = [];
     for (const b of stageBundles) {
       const resolved = await ensureBundle(b, stage.engine);
-      args.push('-p', resolved.path);
+      resolvedBundles.push({
+        ref: b,
+        slug: cleanRepoSlug(b),
+        path: resolved.path,
+        version: resolved.version,
+        autoAdded: autoAddedMorphe && cleanRepoSlug(b).toLowerCase() === 'morpheapp/morphe-patches',
+      });
       usedBundles.push(`${cleanRepoSlug(b)}@${resolved.version}`);
     }
 
-    args.push('-o', stageOut);
-
     const hasPrefixFilter = Array.isArray(stage.includePatchPrefixes) && stage.includePatchPrefixes.length > 0;
+    const customAppName = String(opts['custom-name'] || variant.customAppName || app.customAppName || '').trim();
+    const customIconSrc = String(opts['custom-icon'] || variant.customIconUrl || app.customIconUrl || '').trim();
+    const morpheDataDir = path.join(cacheDir, 'morphe-data');
+
     if (stage.engine === 'morphe') {
+      // Use Morphe CLI's native options-create + --options-file so multi-bundle patch selection
+      // and per-patch options apply reliably across ALL bundles (avoids picocli -p group bug).
+      const optionsFilePath = path.join(tempRoot, `stage-${i}-options.json`);
+      const bundleArgs = resolvedBundles.flatMap((b) => ['-p', b.path]);
+
+      await runJavaJar(
+        jarPath,
+        ['options-create', '-f', app.packageName, '-o', optionsFilePath, ...bundleArgs],
+        { MORPHE_DATA_DIR: morpheDataDir }
+      );
+      let optionsData = JSON.parse(fs.readFileSync(optionsFilePath, 'utf8'));
+
+      const includeSet = new Set(stage.includePatches || []);
+      const excludeSet = new Set(stage.excludePatches || []);
+      if (includeSet.size > 0) {
+        const presentNames = new Set();
+        for (const bundleObj of optionsData) {
+          for (const patchName of Object.keys(bundleObj?.patches || {})) presentNames.add(patchName);
+        }
+        const missing = [...includeSet].filter((name) => !presentNames.has(name));
+        if (missing.length > 0) {
+          console.log(`Re-running options-create without package filter for forced patch(es): ${missing.join(', ')}`);
+          await runJavaJar(
+            jarPath,
+            ['options-create', '-o', optionsFilePath, ...bundleArgs],
+            { MORPHE_DATA_DIR: morpheDataDir }
+          );
+          optionsData = JSON.parse(fs.readFileSync(optionsFilePath, 'utf8'));
+        }
+      }
+
+      const autoAddedSources = new Set(
+        resolvedBundles.filter((b) => b.autoAdded).map((b) => path.basename(b.path).toLowerCase())
+      );
+
+      for (const bundleObj of optionsData) {
+        const srcLower = String(bundleObj?.meta?.source || '').toLowerCase();
+        const isAutoAddedBundle =
+          autoAddedMorphe &&
+          (autoAddedSources.has(srcLower) || srcLower.includes('morpheapp_morphe-patches'));
+
+        for (const [patchName, patchCfg] of Object.entries(bundleObj?.patches || {})) {
+          const wasDefault = Boolean(patchCfg.enabled);
+          if (isAutoAddedBundle) {
+            patchCfg.enabled = false;
+          } else if (hasPrefixFilter) {
+            patchCfg.enabled =
+              wasDefault &&
+              !excludeSet.has(patchName) &&
+              stage.includePatchPrefixes.some((pref) => patchName.startsWith(pref));
+          } else if (stage.exclusive) {
+            patchCfg.enabled = includeSet.has(patchName);
+          } else {
+            if (includeSet.has(patchName)) patchCfg.enabled = true;
+            if (excludeSet.has(patchName)) patchCfg.enabled = false;
+          }
+        }
+      }
+
+      // Apply stage.options with type coercion to matching enabled patches
+      for (const [optKey, optVal] of Object.entries(stage.options || {})) {
+        for (const bundleObj of optionsData) {
+          for (const patchCfg of Object.values(bundleObj?.patches || {})) {
+            if (!patchCfg.enabled || !patchCfg.options) continue;
+            if (!Object.prototype.hasOwnProperty.call(patchCfg.options, optKey)) continue;
+            const cur = patchCfg.options[optKey];
+            if (typeof cur === 'boolean') patchCfg.options[optKey] = String(optVal) === 'true';
+            else if (typeof cur === 'number') patchCfg.options[optKey] = Number(optVal);
+            else patchCfg.options[optKey] = String(optVal);
+          }
+        }
+      }
+
+      // Native Morphe branding for YouTube / YouTube Music
+      if (
+        isFinal &&
+        (customAppName || customIconSrc) &&
+        (app.packageName === 'com.google.android.youtube' || app.packageName === 'com.google.android.apps.youtube.music')
+      ) {
+        const iconPackDir = customIconSrc ? await buildMorpheCustomIconDir(customIconSrc, tempRoot) : null;
+        if (customAppName || iconPackDir) {
+          for (const bundleObj of optionsData) {
+            const cb = bundleObj?.patches?.['Custom branding'];
+            if (!cb) continue;
+            cb.enabled = true;
+            cb.options = cb.options || {};
+            if (customAppName) cb.options.customName = customAppName;
+            if (iconPackDir) {
+              cb.options.customIcon = iconPackDir;
+              cb.options.appIcon = 'custom';
+            }
+            break;
+          }
+        }
+      }
+
+      // Side-by-side package rename on final stage
+      if (isFinal && sideBySideEnabled && targetPackageName !== app.packageName) {
+        const cloneName = customClonePatch || 'Clone app';
+        for (const bundleObj of optionsData) {
+          const cp = bundleObj?.patches?.[cloneName];
+          if (!cp) continue;
+          cp.enabled = true;
+          cp.options = cp.options || {};
+          cp.options.packageName = targetPackageName;
+          if (customClonePatch) {
+            for (const [k, v] of Object.entries(stage.cloneOptions || {})) {
+              const cur = cp.options[k];
+              if (typeof cur === 'boolean') cp.options[k] = String(v) === 'true';
+              else if (typeof cur === 'number') cp.options[k] = Number(v);
+              else cp.options[k] = String(v);
+            }
+            if (customAppName && (customClonePatch === 'NewX: Clone' || customClonePatch === 'Clone')) {
+              cp.options.appName = customAppName;
+            } else if (customAppName && customClonePatch.startsWith('Clone install under')) {
+              cp.options.cloneAppName = customAppName;
+            }
+          } else {
+            cp.options.updatePermissions = matrix.sideBySide?.updatePermissions !== false;
+            cp.options.updateProviders = matrix.sideBySide?.updateProviders !== false;
+          }
+          break;
+        }
+      }
+
+      fs.writeFileSync(optionsFilePath, JSON.stringify(optionsData, null, 2), 'utf8');
+
+      const enabledList = [];
+      for (const bundleObj of optionsData) {
+        for (const [patchName, patchCfg] of Object.entries(bundleObj?.patches || {})) {
+          if (patchCfg.enabled) enabledList.push(patchName);
+        }
+      }
+      console.log(`Morphe options-file enabled (${enabledList.length}): ${enabledList.join(', ')}`);
+
+      args.push(...bundleArgs, '--options-file', optionsFilePath, '-o', stageOut);
       if (stage.prerelease) args.push('--prerelease');
-      if (stage.exclusive || hasPrefixFilter) args.push('--exclusive');
       if (stage.force || stock.usedForceFallback) args.push('--force');
       if (stage.continueOnError !== false) args.push('--continue-on-error');
       const stockHasArm64 = !Array.isArray(stock.abis) || stock.abis.length === 0 || stock.abis.includes('arm64-v8a');
       if (stage.stripLibs && stockHasArm64) args.push('--striplibs', stage.stripLibs);
     } else {
+      for (const b of resolvedBundles) args.push('-p', b.path);
+      args.push('-o', stageOut);
       if (stage.exclusive || hasPrefixFilter) args.push('--exclusive');
       if (stage.force || stock.usedForceFallback) args.push('--force');
-    }
 
-    if (hasPrefixFilter) {
-      const excludes = new Set(stage.excludePatches || []);
-      const bundlePatches = await fetchBundlePatchesMetadata(stage.bundles || [], app.packageName);
-      const matched = bundlePatches.filter(
-        (p) =>
-          p.isDefault &&
-          !excludes.has(p.name) &&
-          stage.includePatchPrefixes.some((pref) => p.name.startsWith(pref))
-      );
-      console.log(
-        `Prefix filter [${stage.includePatchPrefixes.join(', ')}] selected ${matched.length} default patch(es) for ${app.packageName}`
-      );
-      for (const p of matched) {
-        args.push('-e', p.name);
-      }
-    }
-
-    for (const p of stage.includePatches || []) args.push('-e', p);
-    for (const p of stage.excludePatches || []) args.push('-d', p);
-    for (const [k, v] of Object.entries(stage.options || {})) args.push(`-O${k}=${v}`);
-
-    const customAppName = String(opts['custom-name'] || variant.customAppName || app.customAppName || '').trim();
-    const customIconSrc = String(opts['custom-icon'] || variant.customIconUrl || app.customIconUrl || '').trim();
-
-    // Native bundle branding option when supported by the bundle (YouTube/YTM/Reddit/HushFeed/etc.)
-    if (isFinal && (customAppName || customIconSrc) && stage.engine === 'morphe') {
-      const stageLower = stageBundles.map((s) => String(s).toLowerCase());
-      if (stageLower.some((s) => s.includes('morpheapp/morphe-patches')) && (app.packageName === 'com.google.android.youtube' || app.packageName === 'com.google.android.apps.youtube.music')) {
-        const iconPackDir = customIconSrc ? await buildMorpheCustomIconDir(customIconSrc, tempRoot) : null;
-        if (customAppName || iconPackDir) {
-          args.push('-e', 'Custom branding');
-          if (customAppName) args.push(`-OcustomName=${customAppName}`);
-          if (iconPackDir) {
-            args.push(`-OcustomIcon=${iconPackDir}`, '-OappIcon=custom');
-          }
-        }
-      }
-    }
-
-    // Apply side-by-side package rename on the final stage
-    if (isFinal && sideBySideEnabled && targetPackageName !== app.packageName) {
-      if (customClonePatch) {
-        args.push('-e', customClonePatch, `-OpackageName=${targetPackageName}`);
-        for (const [k, v] of Object.entries(stage.cloneOptions || {})) {
-          args.push(`-O${k}=${v}`);
-        }
-        if (customAppName && (customClonePatch === 'NewX: Clone' || customClonePatch === 'Clone')) {
-          args.push(`-OappName=${customAppName}`);
-        } else if (customAppName && customClonePatch.startsWith('Clone install under')) {
-          args.push(`-OcloneAppName=${customAppName}`);
-        }
-      } else if (stage.engine === 'morphe') {
-        args.push(
-          '-e', 'Clone app',
-          `-OpackageName=${targetPackageName}`,
-          `-OupdatePermissions=${matrix.sideBySide?.updatePermissions !== false ? 'true' : 'false'}`,
-          `-OupdateProviders=${matrix.sideBySide?.updateProviders !== false ? 'true' : 'false'}`
+      if (hasPrefixFilter) {
+        const excludes = new Set(stage.excludePatches || []);
+        const bundlePatches = await fetchBundlePatchesMetadata(stage.bundles || [], app.packageName);
+        const matched = bundlePatches.filter(
+          (p) =>
+            p.isDefault &&
+            !excludes.has(p.name) &&
+            stage.includePatchPrefixes.some((pref) => p.name.startsWith(pref))
         );
-      } else {
+        console.log(
+          `Prefix filter [${stage.includePatchPrefixes.join(', ')}] selected ${matched.length} default patch(es) for ${app.packageName}`
+        );
+        for (const p of matched) {
+          args.push('-e', p.name);
+        }
+      }
+
+      for (const p of stage.includePatches || []) args.push('-e', p);
+      for (const p of stage.excludePatches || []) args.push('-d', p);
+      for (const [k, v] of Object.entries(stage.options || {})) args.push(`-O${k}=${v}`);
+
+      if (isFinal && sideBySideEnabled && targetPackageName !== app.packageName) {
         args.push('-e', 'Change package name', `-OpackageName=${targetPackageName}`);
       }
     }
@@ -1008,7 +1138,7 @@ async function main() {
     args.push('-t', path.join(tempRoot, `tmp-${i}`));
     args.push(currentInput);
 
-    await runJavaJar(jarPath, args, { MORPHE_DATA_DIR: path.join(cacheDir, 'morphe-data') });
+    await runJavaJar(jarPath, args, { MORPHE_DATA_DIR: morpheDataDir });
     currentInput = stageOut;
   }
 
@@ -1016,10 +1146,23 @@ async function main() {
     throw new Error(`Patcher finished without producing ${currentInput}`);
   }
 
-  // Universal post-patch branding (works on ALL 2,569+ apps — even bundles without branding patches!)
+  // Check whether Morphe actually renamed the package; if not, apply universal APKEditor cloning
+  const preCheck = inspectBuiltApk(currentInput);
+  const needFallbackClone =
+    sideBySideEnabled &&
+    targetPackageName !== app.packageName &&
+    (!preCheck.packageName || preCheck.packageName === app.packageName);
+
+  if (needFallbackClone) {
+    console.log(
+      `Morphe kept original package (${preCheck.packageName || app.packageName}); applying universal APKEditor side-by-side clone -> ${targetPackageName}...`
+    );
+  }
+
+  // Universal post-patch cloning and/or branding (works on ALL 2,569+ apps!)
   const wantCustomName = String(opts['custom-name'] || variant.customAppName || app.customAppName || '').trim();
   const wantCustomIcon = String(opts['custom-icon'] || variant.customIconUrl || app.customIconUrl || '').trim();
-  if (wantCustomName || wantCustomIcon) {
+  if (wantCustomName || wantCustomIcon || needFallbackClone) {
     try {
       const editor = await ensureApkEditor();
       const brandedOut = path.join(tempRoot, 'branded-final.apk');
@@ -1029,6 +1172,8 @@ async function main() {
         apkEditorJar: editor.jarPath,
         customAppName: wantCustomName,
         customIconSource: wantCustomIcon,
+        originalPackageName: needFallbackClone ? app.packageName : '',
+        targetPackageName: needFallbackClone ? targetPackageName : '',
         keystorePath,
         keystorePass,
         keyAlias,
@@ -1037,10 +1182,15 @@ async function main() {
       });
       if (brandRes.modified && fs.existsSync(brandedOut)) {
         fs.copyFileSync(brandedOut, currentInput);
-        usedVersions.push('smedia-branding:1');
+        if (brandRes.didClone) usedVersions.push('smedia-clone:1');
+        if (brandRes.didChangeName || brandRes.didChangeIcon) usedVersions.push('smedia-branding:1');
       }
     } catch (err) {
-      console.warn(`Universal branding step warning: ${err instanceof Error ? err.message : err}`);
+      if (needFallbackClone) {
+        console.warn(`WARNING: Universal side-by-side clone failed for ${app.packageName} -> ${targetPackageName}: ${err instanceof Error ? err.message : err}`);
+      } else {
+        console.warn(`Universal branding step warning: ${err instanceof Error ? err.message : err}`);
+      }
     }
   }
 

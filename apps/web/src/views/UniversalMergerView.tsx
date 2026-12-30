@@ -80,10 +80,11 @@ export function UniversalMergerView({
   const [packageName, setPackageName] = useState(prefill?.packageName || 'com.google.android.youtube');
   const [category, setCategory] = useState(prefill?.category || 'Video');
 
-  // Branding (custom launcher name & icon!)
+  // Branding (custom launcher name & icon — keep stock preview separate so we don't trigger slow branding unnecessarily)
   const [customAppName, setCustomAppName] = useState(prefill?.appName ? `sMedia ${prefill.appName}` : '');
-  const [customIconUrl, setCustomIconUrl] = useState(prefill?.iconUrl || '');
-  const [customIconPreview, setCustomIconPreview] = useState(prefill?.iconUrl || '');
+  const [customIconUrl, setCustomIconUrl] = useState('');
+  const [customIconPreview, setCustomIconPreview] = useState('');
+  const [stockIconPreview, setStockIconPreview] = useState(prefill?.iconUrl || '');
   const iconFileRef = useRef<HTMLInputElement | null>(null);
 
   // Target version, ABI, cloning
@@ -143,8 +144,9 @@ export function UniversalMergerView({
     if (nextPkg) setPackageName(nextPkg);
     if (prefill.category) setCategory(prefill.category);
     setCustomAppName('');
-    setCustomIconUrl(prefill.iconUrl || '');
-    setCustomIconPreview(prefill.iconUrl || '');
+    setCustomIconUrl('');
+    setCustomIconPreview('');
+    setStockIconPreview(prefill.iconUrl || '');
     setRecommendedVersion(prefill.recommendedVersion || 'latest');
     setSideBySide(prefill.sideBySide !== false);
     setPatchedPackageName(prefill.patchedPackageName || toSMediaPackageName(nextName));
@@ -517,12 +519,15 @@ export function UniversalMergerView({
                 className="w-20 h-20 rounded-2xl border flex items-center justify-center overflow-hidden"
                 style={{ background: 'var(--bg-raised)', borderColor: 'var(--border-subtle)' }}
               >
-                {customIconPreview ? (
+                {customIconPreview || stockIconPreview ? (
                   <img
-                    src={customIconPreview}
+                    src={customIconPreview || stockIconPreview}
                     alt="App logo preview"
                     className="w-full h-full object-contain p-1.5"
-                    onError={() => setCustomIconPreview('')}
+                    onError={() => {
+                      if (customIconPreview) setCustomIconPreview('');
+                      else setStockIconPreview('');
+                    }}
                   />
                 ) : (
                   <span className="text-2xl font-bold" style={{ color: 'var(--accent-emerald-bright)' }}>
@@ -675,6 +680,15 @@ export function UniversalMergerView({
               />
             </div>
           </div>
+
+                  {packageName.trim() === 'com.duolingo' && (
+            <div
+              className="rounded-xl p-3 border text-[11px] leading-relaxed"
+              style={{ background: 'var(--accent-amber-soft)', borderColor: 'var(--accent-amber)', color: 'var(--text-primary)' }}
+            >
+              <strong>Note about Duolingo:</strong> Client-side bundles enable local patches (e.g. Super status and <em>Unlimited RampUp time</em>). Server-side features such as <strong>Duolingo Max AI Video Call</strong> and subscription/billing checks are enforced on Duolingo&apos;s servers and cannot be unlocked by an APK patch.
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-5 text-xs" style={{ color: 'var(--text-secondary)' }}>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -1002,6 +1016,15 @@ export function UniversalMergerView({
                   <div className="text-[11px] font-mono space-y-0.5" style={{ color: 'var(--text-secondary)' }}>
                     <div>Label: <strong>{buildResult.appLabel || customAppName || appName}</strong></div>
                     <div>Package: <strong>{buildResult.packageName}</strong></div>
+                    {buildResult.packageName && buildResult.packageName !== packageName.trim() ? (
+                      <div style={{ color: 'var(--accent-emerald-bright)' }}>
+                        Side-by-side: Yes (installs alongside {packageName.trim()})
+                      </div>
+                    ) : (
+                      <div style={{ color: 'var(--accent-amber)' }}>
+                        Same package as original — uninstall {packageName.trim()} first
+                      </div>
+                    )}
                     <div>Version: v{buildResult.versionName} · {formatBytes(buildResult.fileSize)}</div>
                     {buildResult.abis?.length ? <div>ABI: {buildResult.abis.join(', ')}</div> : null}
                   </div>

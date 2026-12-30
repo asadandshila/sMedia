@@ -251,7 +251,7 @@ object SMediaRepository {
         }
         val clientsObj = root.optJSONObject("clients")?.let { c ->
             ClientReleaseInfo(
-                version = c.optString("version", "2.7.0").removePrefix("v"),
+                version = c.optString("version", "2.8.0").removePrefix("v"),
                 androidApkUrl = c.optString("androidApkUrl").takeIf { it.isNotBlank() && it != "null" },
                 releaseUrl = c.optString("releaseUrl").takeIf { it.isNotBlank() && it != "null" },
             )

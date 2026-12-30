@@ -54,7 +54,7 @@ export function compareSemver(a: string, b: string): number {
   return 0;
 }
 
-export const WEB_APP_VERSION = '2.7.0';
+export const WEB_APP_VERSION = '2.8.0';
 
 export function savePipelineConfig(cfg: PipelineConfig): void {
   localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));

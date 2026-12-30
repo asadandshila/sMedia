@@ -124,13 +124,35 @@ export function ensurePersistentKeystore({
   };
 }
 
+function redactArgs(args) {
+  const secretFlags = new Set(['--keystore-password', '--keystore-entry-password', '--ks-pass', '--key-pass']);
+  const out = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = String(args[i]);
+    if (secretFlags.has(a)) {
+      out.push(a);
+      if (i + 1 < args.length) {
+        out.push('***REDACTED***');
+        i += 1;
+      }
+    } else if (/^(--keystore-password|--keystore-entry-password|--ks-pass|--key-pass)=/.test(a)) {
+      out.push(`${a.split('=')[0]}=***REDACTED***`);
+    } else if (/^pass:/.test(a)) {
+      out.push('pass:***REDACTED***');
+    } else {
+      out.push(a);
+    }
+  }
+  return out;
+}
+
 function runCommand(bin, args) {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { stdio: 'inherit', shell: false });
     child.on('error', reject);
     child.on('close', (code) => {
       if (code === 0) resolve();
-      else reject(new Error(`${path.basename(bin)} exited with code ${code}`));
+      else reject(new Error(`${path.basename(bin)} exited with code ${code} (${redactArgs(args).slice(0, 6).join(' ')})`));
     });
   });
 }
@@ -309,15 +331,117 @@ export async function buildMorpheCustomIconDir(iconSource, workDir) {
 }
 
 /**
- * Universally replaces an APK's Android launcher name (android:label) and/or launcher icon
- * using APKEditor XML decode with -dex (keeps all DEX bytecode untouched) + zipalign + apksigner v2.
+ * Universally replaces an APK's Android launcher name (android:label), launcher icon,
+ * and/or package name (side-by-side cloning with provider & custom permission deduplication)
+ * using APKEditor XML decode with -dex (keeps all DEX bytecode untouched) + zipalign + apksigner v2/v3.
  */
+function expandRelativeAndroidAttr(tagXml, attrName, origPkg) {
+  const re = new RegExp(`(\\b${attrName}=")([^"]+)(")`, 'g');
+  return tagXml.replace(re, (full, prefix, val, suffix) => {
+    if (val.startsWith('.')) return `${prefix}${origPkg}${val}${suffix}`;
+    if (!val.includes('.') && !val.includes(':') && !val.startsWith('@') && !val.startsWith('?') && /^[A-Za-z_][A-Za-z0-9_$]*$/.test(val)) {
+      return `${prefix}${origPkg}.${val}${suffix}`;
+    }
+    return full;
+  });
+}
+
+function applyUniversalPackageClone(manifestXml, decDir, origPkg, targetPkg) {
+  let xml = manifestXml;
+
+  // 1. Expand relative component names FIRST (before changing <manifest package="...">)
+  const componentTags = ['application', 'activity', 'activity-alias', 'service', 'receiver', 'provider', 'instrumentation'];
+  const componentAttrs = ['android:name', 'android:targetActivity', 'android:backupAgent', 'android:appComponentFactory', 'android:manageSpaceActivity'];
+  const openTagRe = new RegExp(`<(${componentTags.join('|')})\\b[^>]*>`, 'g');
+  xml = xml.replace(openTagRe, (openTag) => {
+    let updated = openTag;
+    for (const attr of componentAttrs) {
+      updated = expandRelativeAndroidAttr(updated, attr, origPkg);
+    }
+    return updated;
+  });
+
+  // 2. Rename <manifest package="origPkg"> -> targetPkg & strip android:sharedUserId
+  const escapedOrig = origPkg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  xml = xml.replace(
+    new RegExp(`(<manifest\\b[^>]*?)\\bpackage="${escapedOrig}"`),
+    `$1package="${targetPkg}"`
+  );
+  xml = xml.replace(/(<manifest\b[^>]*?)\s+android:sharedUserId="[^"]*"/, '$1');
+
+  // 3. Update android:taskAffinity="origPkg" -> targetPkg
+  xml = xml.replace(
+    new RegExp(`(\\bandroid:taskAffinity=")${escapedOrig}(")`, 'g'),
+    `$1${targetPkg}$2`
+  );
+
+  // 4. Deduplicate ALL <provider android:authorities="..."> (split by ';')
+  let providerCount = 0;
+  xml = xml.replace(/(<provider\b[^>]*?\bandroid:authorities=")([^"]+)(")/g, (_full, pre, rawAuths, post) => {
+    const updatedAuths = rawAuths
+      .split(';')
+      .map((seg) => seg.trim())
+      .filter(Boolean)
+      .map((auth) => {
+        providerCount += 1;
+        if (auth.includes(origPkg)) return auth.split(origPkg).join(targetPkg);
+        return `${targetPkg}.smedia.${auth}`;
+      })
+      .join(';');
+    return `${pre}${updatedAuths}${post}`;
+  });
+
+  // 5. Deduplicate ALL custom <permission android:name="..."> declared by the APK
+  const permMap = new Map();
+  for (const m of xml.matchAll(/<permission\b[^>]*?\bandroid:name="([^"]+)"/g)) {
+    const oldPerm = m[1];
+    if (!oldPerm || oldPerm.startsWith('android.permission.') || oldPerm.startsWith('com.android.')) continue;
+    const newPerm = oldPerm.includes(origPkg)
+      ? oldPerm.split(origPkg).join(targetPkg)
+      : `${targetPkg}.perm.${oldPerm}`;
+    if (newPerm !== oldPerm) permMap.set(oldPerm, newPerm);
+  }
+  for (const [oldPerm, newPerm] of permMap.entries()) {
+    xml = xml.split(`"${oldPerm}"`).join(`"${newPerm}"`);
+  }
+
+  // 6. Optionally update resources/<pkgDir>/package-info.json "name" (revert cleanly if APKEditor fails)
+  const pkgInfoBackups = [];
+  const resRoot = path.join(decDir, 'resources');
+  if (fs.existsSync(resRoot)) {
+    for (const d of fs.readdirSync(resRoot)) {
+      const fullDir = path.join(resRoot, d);
+      if (!fs.statSync(fullDir).isDirectory()) continue;
+      const pkgInfoPath = path.join(fullDir, 'package-info.json');
+      if (!fs.existsSync(pkgInfoPath)) continue;
+      try {
+        const raw = fs.readFileSync(pkgInfoPath, 'utf8');
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.name === origPkg) {
+          pkgInfoBackups.push({ filePath: pkgInfoPath, original: raw });
+          parsed.name = targetPkg;
+          fs.writeFileSync(pkgInfoPath, JSON.stringify(parsed, null, 2), 'utf8');
+        }
+      } catch {
+        // leave untouched
+      }
+    }
+  }
+
+  console.log(
+    `Applied universal side-by-side package clone: ${origPkg} -> ${targetPkg} (${providerCount} provider authorities, ${permMap.size} custom permissions deduplicated).`
+  );
+  return { xml, pkgInfoBackups };
+}
+
 export async function customizeApkBranding({
   inputApk,
   outputApk,
   apkEditorJar,
   customAppName,
   customIconSource,
+  originalPackageName = '',
+  targetPackageName = '',
   keystorePath = null,
   keystorePass = '',
   keyAlias = '',
@@ -326,7 +450,12 @@ export async function customizeApkBranding({
 }) {
   const wantName = Boolean(customAppName && String(customAppName).trim());
   const wantIcon = Boolean(customIconSource && String(customIconSource).trim());
-  if (!wantName && !wantIcon) return { modified: false, outputApk: inputApk };
+  const origPkg = String(originalPackageName || '').trim();
+  const targetPkg = String(targetPackageName || '').trim();
+  const wantClone = Boolean(origPkg && targetPkg && origPkg !== targetPkg);
+  if (!wantName && !wantIcon && !wantClone) {
+    return { modified: false, didChangeName: false, didChangeIcon: false, didClone: false, outputApk: inputApk };
+  }
 
   const tempRoot = workDir || fs.mkdtempSync(path.join(os.tmpdir(), 'smedia-brand-'));
   const decDir = path.join(tempRoot, 'dec');
@@ -337,9 +466,13 @@ export async function customizeApkBranding({
   const javaBin = findJava();
   let didChangeName = false;
   let didChangeIcon = false;
+  let didClone = false;
+  let pkgInfoBackups = [];
 
   try {
-    console.log(`Decoding APK resources with APKEditor (-t xml -dex) for custom branding...`);
+    console.log(
+      `Decoding APK resources with APKEditor (-t xml -dex) for ${[wantClone && 'side-by-side clone', wantName && 'custom name', wantIcon && 'custom icon'].filter(Boolean).join(' + ')}...`
+    );
     await runCommand(javaBin, ['-jar', apkEditorJar, 'd', '-t', 'xml', '-dex', '-no-cache', '-f', '-i', inputApk, '-o', decDir]);
 
     const manifestPath = path.join(decDir, 'AndroidManifest.xml');
@@ -347,6 +480,14 @@ export async function customizeApkBranding({
       throw new Error('APKEditor decode did not produce AndroidManifest.xml');
     }
     let manifestXml = fs.readFileSync(manifestPath, 'utf8');
+
+    // 0. Universal side-by-side package clone (runs BEFORE branding edits)
+    if (wantClone) {
+      const cloneRes = applyUniversalPackageClone(manifestXml, decDir, origPkg, targetPkg);
+      manifestXml = cloneRes.xml;
+      pkgInfoBackups = cloneRes.pkgInfoBackups;
+      didClone = true;
+    }
 
     // 1. Replace custom launcher app name everywhere it matters
     if (wantName) {
@@ -478,8 +619,20 @@ export async function customizeApkBranding({
 
     fs.writeFileSync(manifestPath, manifestXml, 'utf8');
 
-    console.log('Rebuilding branded APK with APKEditor...');
-    await runCommand(javaBin, ['-jar', apkEditorJar, 'b', '-f', '-i', decDir, '-o', unsignedApk]);
+    console.log('Rebuilding APK with APKEditor...');
+    try {
+      await runCommand(javaBin, ['-jar', apkEditorJar, 'b', '-f', '-i', decDir, '-o', unsignedApk]);
+    } catch (buildErr) {
+      if (pkgInfoBackups.length > 0) {
+        console.warn('APKEditor build failed with renamed package-info.json; retrying manifest-only rename...');
+        for (const bak of pkgInfoBackups) {
+          fs.writeFileSync(bak.filePath, bak.original, 'utf8');
+        }
+        await runCommand(javaBin, ['-jar', apkEditorJar, 'b', '-f', '-i', decDir, '-o', unsignedApk]);
+      } else {
+        throw buildErr;
+      }
+    }
     if (!fs.existsSync(unsignedApk)) {
       throw new Error('APKEditor build did not produce an output APK.');
     }
@@ -518,7 +671,7 @@ export async function customizeApkBranding({
       await runCommand(apksigner, signArgs);
     }
 
-    return { modified: didChangeName || didChangeIcon, didChangeName, didChangeIcon, outputApk };
+    return { modified: didChangeName || didChangeIcon || didClone, didChangeName, didChangeIcon, didClone, outputApk };
   } finally {
     if (!workDir) {
       try { fs.rmSync(tempRoot, { recursive: true, force: true }); } catch { /* ignore */ }
