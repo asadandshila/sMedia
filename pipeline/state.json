@@ -1,5 +1,5 @@
 {
-  "lastCheckedAt": "2026-12-30T13:39:52.024Z",
+  "lastCheckedAt": "2026-12-30T23:15:29.980Z",
   "repos": {
     "MorpheApp/morphe-desktop": {
       "label": "Morphe Desktop CLI",
@@ -100,10 +100,10 @@
     "SysAdminDoc/HushFeed": {
       "label": "SysAdminDoc/HushFeed",
       "kind": "bundle",
-      "tag": "v0.90.0",
-      "releaseUrl": "https://github.com/SysAdminDoc/HushFeed/releases/tag/v0.90.0",
-      "publishedAt": "2026-12-23T20:51:11Z",
-      "updatedAt": "2026-12-29T19:37:21.957Z"
+      "tag": "v0.91.0",
+      "releaseUrl": "https://github.com/SysAdminDoc/HushFeed/releases/tag/v0.91.0",
+      "publishedAt": "2026-12-30T15:19:04Z",
+      "updatedAt": "2026-12-30T23:15:29.979Z"
     },
     "arandomhooman/hoomans-morphe-patches": {
       "label": "arandomhooman/hoomans-morphe-patches",
@@ -132,10 +132,10 @@
     "hxreborn/morphe-patches": {
       "label": "hxreborn/morphe-patches",
       "kind": "bundle",
-      "tag": "v1.117.0",
-      "releaseUrl": "https://github.com/hxreborn/morphe-patches/releases/tag/v1.117.0",
-      "publishedAt": "2026-12-29T13:56:10Z",
-      "updatedAt": "2026-12-29T19:37:22.622Z"
+      "tag": "v1.118.0",
+      "releaseUrl": "https://github.com/hxreborn/morphe-patches/releases/tag/v1.118.0",
+      "publishedAt": "2026-12-30T16:04:38Z",
+      "updatedAt": "2026-12-30T23:15:29.980Z"
     },
     "SysAdminDoc/HushTelegram": {
       "label": "SysAdminDoc/HushTelegram",
@@ -180,22 +180,16 @@
   },
   "lastChanges": [
     {
-      "repo": "MorpheApp/morphe-microg",
-      "label": "Morphe MicroG",
-      "from": "8.0.1",
-      "to": "8.0.2"
+      "repo": "SysAdminDoc/HushFeed",
+      "label": "SysAdminDoc/HushFeed",
+      "from": "v0.90.0",
+      "to": "v0.91.0"
     },
     {
-      "repo": "SysAdminDoc/HushFacebook",
-      "label": "SysAdminDoc/HushFacebook",
-      "from": "v0.29.0",
-      "to": "v0.30.0"
-    },
-    {
-      "repo": "HaiGH-Space/morphe-patches",
-      "label": "HaiGH-Space/morphe-patches",
-      "from": "v1.23.0",
-      "to": "v1.23.1"
+      "repo": "hxreborn/morphe-patches",
+      "label": "hxreborn/morphe-patches",
+      "from": "v1.117.0",
+      "to": "v1.118.0"
     }
   ]
 }
