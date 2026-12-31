@@ -1,5 +1,5 @@
 {
-  "lastCheckedAt": "2026-12-30T23:15:29.980Z",
+  "lastCheckedAt": "2026-12-31T04:57:56.431Z",
   "repos": {
     "MorpheApp/morphe-desktop": {
       "label": "Morphe Desktop CLI",
@@ -132,10 +132,10 @@
     "hxreborn/morphe-patches": {
       "label": "hxreborn/morphe-patches",
       "kind": "bundle",
-      "tag": "v1.118.0",
-      "releaseUrl": "https://github.com/hxreborn/morphe-patches/releases/tag/v1.118.0",
-      "publishedAt": "2026-12-30T16:04:38Z",
-      "updatedAt": "2026-12-30T23:15:29.980Z"
+      "tag": "v1.118.1",
+      "releaseUrl": "https://github.com/hxreborn/morphe-patches/releases/tag/v1.118.1",
+      "publishedAt": "2026-12-31T00:07:07Z",
+      "updatedAt": "2026-12-31T04:57:56.431Z"
     },
     "SysAdminDoc/HushTelegram": {
       "label": "SysAdminDoc/HushTelegram",
@@ -164,10 +164,10 @@
     "browzomje/browzomje-patches": {
       "label": "browzomje/browzomje-patches",
       "kind": "bundle",
-      "tag": "v1.23.0",
-      "releaseUrl": "https://github.com/browzomje/browzomje-patches/releases/tag/v1.23.0",
-      "publishedAt": "2026-12-09T16:55:39Z",
-      "updatedAt": "2026-12-29T19:37:23.374Z"
+      "tag": "v1.24.0",
+      "releaseUrl": "https://github.com/browzomje/browzomje-patches/releases/tag/v1.24.0",
+      "publishedAt": "2026-12-31T03:28:10Z",
+      "updatedAt": "2026-12-31T04:57:56.431Z"
     },
     "PrathxmOp/Prathxm-Patches": {
       "label": "PrathxmOp/Prathxm-Patches",
@@ -180,16 +180,16 @@
   },
   "lastChanges": [
     {
-      "repo": "SysAdminDoc/HushFeed",
-      "label": "SysAdminDoc/HushFeed",
-      "from": "v0.90.0",
-      "to": "v0.91.0"
-    },
-    {
       "repo": "hxreborn/morphe-patches",
       "label": "hxreborn/morphe-patches",
-      "from": "v1.117.0",
-      "to": "v1.118.0"
+      "from": "v1.118.0",
+      "to": "v1.118.1"
+    },
+    {
+      "repo": "browzomje/browzomje-patches",
+      "label": "browzomje/browzomje-patches",
+      "from": "v1.23.0",
+      "to": "v1.24.0"
     }
   ]
 }
