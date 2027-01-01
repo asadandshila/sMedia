@@ -1,5 +1,5 @@
 {
-  "lastCheckedAt": "2027-01-01T14:29:09.771Z",
+  "lastCheckedAt": "2027-01-01T23:14:44.882Z",
   "repos": {
     "MorpheApp/morphe-desktop": {
       "label": "Morphe Desktop CLI",
@@ -132,10 +132,10 @@
     "hxreborn/morphe-patches": {
       "label": "hxreborn/morphe-patches",
       "kind": "bundle",
-      "tag": "v1.118.1",
-      "releaseUrl": "https://github.com/hxreborn/morphe-patches/releases/tag/v1.118.1",
-      "publishedAt": "2026-12-31T00:07:07Z",
-      "updatedAt": "2026-12-31T04:57:56.431Z"
+      "tag": "v1.119.0",
+      "releaseUrl": "https://github.com/hxreborn/morphe-patches/releases/tag/v1.119.0",
+      "publishedAt": "2027-01-01T20:54:29Z",
+      "updatedAt": "2027-01-01T23:14:44.882Z"
     },
     "SysAdminDoc/HushTelegram": {
       "label": "SysAdminDoc/HushTelegram",
@@ -180,10 +180,10 @@
   },
   "lastChanges": [
     {
-      "repo": "HaiGH-Space/morphe-patches",
-      "label": "HaiGH-Space/morphe-patches",
-      "from": "v1.23.1",
-      "to": "v1.24.0"
+      "repo": "hxreborn/morphe-patches",
+      "label": "hxreborn/morphe-patches",
+      "from": "v1.118.1",
+      "to": "v1.119.0"
     }
   ]
 }
