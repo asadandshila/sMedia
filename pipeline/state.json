@@ -1,5 +1,5 @@
 {
-  "lastCheckedAt": "2026-12-31T04:57:56.431Z",
+  "lastCheckedAt": "2027-01-01T14:29:09.771Z",
   "repos": {
     "MorpheApp/morphe-desktop": {
       "label": "Morphe Desktop CLI",
@@ -124,10 +124,10 @@
     "HaiGH-Space/morphe-patches": {
       "label": "HaiGH-Space/morphe-patches",
       "kind": "bundle",
-      "tag": "v1.23.1",
-      "releaseUrl": "https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.23.1",
-      "publishedAt": "2026-12-30T07:03:53Z",
-      "updatedAt": "2026-12-30T13:39:52.023Z"
+      "tag": "v1.24.0",
+      "releaseUrl": "https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.24.0",
+      "publishedAt": "2027-01-01T06:24:15Z",
+      "updatedAt": "2027-01-01T14:29:09.770Z"
     },
     "hxreborn/morphe-patches": {
       "label": "hxreborn/morphe-patches",
@@ -180,15 +180,9 @@
   },
   "lastChanges": [
     {
-      "repo": "hxreborn/morphe-patches",
-      "label": "hxreborn/morphe-patches",
-      "from": "v1.118.0",
-      "to": "v1.118.1"
-    },
-    {
-      "repo": "browzomje/browzomje-patches",
-      "label": "browzomje/browzomje-patches",
-      "from": "v1.23.0",
+      "repo": "HaiGH-Space/morphe-patches",
+      "label": "HaiGH-Space/morphe-patches",
+      "from": "v1.23.1",
       "to": "v1.24.0"
     }
   ]
