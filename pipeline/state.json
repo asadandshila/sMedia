@@ -1,21 +1,21 @@
 {
-  "lastCheckedAt": "2027-01-01T23:14:44.882Z",
+  "lastCheckedAt": "2027-01-02T12:59:47.238Z",
   "repos": {
     "MorpheApp/morphe-desktop": {
       "label": "Morphe Desktop CLI",
       "kind": "cli",
-      "tag": "v2.9.0",
-      "releaseUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.9.0",
-      "publishedAt": "2026-12-27T12:46:17Z",
-      "updatedAt": "2026-12-29T19:37:19.580Z"
+      "tag": "v2.10.0",
+      "releaseUrl": "https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.10.0",
+      "publishedAt": "2027-01-02T08:48:37Z",
+      "updatedAt": "2027-01-02T12:59:47.237Z"
     },
     "MorpheApp/morphe-patches": {
       "label": "Morphe Official Patches",
       "kind": "patches",
-      "tag": "v2.8.0",
-      "releaseUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0",
-      "publishedAt": "2026-12-25T12:28:12Z",
-      "updatedAt": "2026-12-29T19:37:19.818Z"
+      "tag": "v2.9.0",
+      "releaseUrl": "https://github.com/MorpheApp/morphe-patches/releases/tag/v2.9.0",
+      "publishedAt": "2027-01-02T11:19:34Z",
+      "updatedAt": "2027-01-02T12:59:47.237Z"
     },
     "crimera/piko": {
       "label": "Piko (X / Instagram)",
@@ -36,10 +36,10 @@
     "MorpheApp/morphe-microg": {
       "label": "Morphe MicroG",
       "kind": "companion",
-      "tag": "8.0.2",
-      "releaseUrl": "https://github.com/MorpheApp/morphe-microg/releases/tag/8.0.2",
-      "publishedAt": "2026-12-30T08:25:23Z",
-      "updatedAt": "2026-12-30T13:39:52.023Z"
+      "tag": "8.1.0",
+      "releaseUrl": "https://github.com/MorpheApp/morphe-microg/releases/tag/8.1.0",
+      "publishedAt": "2027-01-02T12:06:42Z",
+      "updatedAt": "2027-01-02T12:59:47.237Z"
     },
     "ReVanced/GmsCore": {
       "label": "ReVanced GmsCore",
@@ -124,10 +124,10 @@
     "HaiGH-Space/morphe-patches": {
       "label": "HaiGH-Space/morphe-patches",
       "kind": "bundle",
-      "tag": "v1.24.0",
-      "releaseUrl": "https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.24.0",
-      "publishedAt": "2027-01-01T06:24:15Z",
-      "updatedAt": "2027-01-01T14:29:09.770Z"
+      "tag": "v1.25.0",
+      "releaseUrl": "https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.25.0",
+      "publishedAt": "2027-01-02T12:05:29Z",
+      "updatedAt": "2027-01-02T12:59:47.238Z"
     },
     "hxreborn/morphe-patches": {
       "label": "hxreborn/morphe-patches",
@@ -180,10 +180,28 @@
   },
   "lastChanges": [
     {
-      "repo": "hxreborn/morphe-patches",
-      "label": "hxreborn/morphe-patches",
-      "from": "v1.118.1",
-      "to": "v1.119.0"
+      "repo": "MorpheApp/morphe-desktop",
+      "label": "Morphe Desktop CLI",
+      "from": "v2.9.0",
+      "to": "v2.10.0"
+    },
+    {
+      "repo": "MorpheApp/morphe-patches",
+      "label": "Morphe Official Patches",
+      "from": "v2.8.0",
+      "to": "v2.9.0"
+    },
+    {
+      "repo": "MorpheApp/morphe-microg",
+      "label": "Morphe MicroG",
+      "from": "8.0.2",
+      "to": "8.1.0"
+    },
+    {
+      "repo": "HaiGH-Space/morphe-patches",
+      "label": "HaiGH-Space/morphe-patches",
+      "from": "v1.24.0",
+      "to": "v1.25.0"
     }
   ]
 }
